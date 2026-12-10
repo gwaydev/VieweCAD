@@ -1,5 +1,28 @@
 # @mlightcad/cad-html-plugin
 
+## 1.8.5
+
+### Patch Changes
+
+- 309586f: Expose HTML host navigation, chrome, background and zoom controls, and provide live-viewer ViewCube and shortcut action controls.
+- 95325b2: Add an opt-in `set-cursor-reporting` command to the HTML host bridge. While enabled, the viewer posts `cursor` messages with the pointer's drawing coordinates (`{ x, y, z }`, or `null` off the canvas), throttled to one per animation frame.
+- feat: adds AutoCAD-compatible XCLIP, CLIP, and IMAGECLIP for block and image cropping, streams text after the open overlay with optional background loading, and exposes HTML host viewer and cursor controls. ViewCube hover matches AutoCAD’s face partitions, mesh-glyph batching stays stable on large drawings, and PDF Smart framing keeps XCLIP sheets and dominant clusters on page
+- Updated dependencies [4693cf2]
+- Updated dependencies [7bbef76]
+- Updated dependencies [13187e9]
+- Updated dependencies [309586f]
+- Updated dependencies [95325b2]
+- Updated dependencies [ea9cbf9]
+- Updated dependencies [36b4140]
+- Updated dependencies [272fb0d]
+- Updated dependencies
+- Updated dependencies [a84dcd4]
+- Updated dependencies [90200c8]
+- Updated dependencies [9d0bf5e]
+  - @mlightcad/cad-simple-viewer@1.8.5
+  - @mlightcad/three-renderer@1.8.5
+  - @mlightcad/cad-html-core@1.8.5
+
 ## 1.8.4
 
 ### Patch Changes

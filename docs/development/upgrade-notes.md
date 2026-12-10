@@ -6,7 +6,7 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
-## Latest (unreleased)
+## 1.8.5: Strict offline fonts and host cursor coordinates
 
 ::: info Strict offline fonts for the HTML exporter
 `AcExHtmlExporterOptions.fontsMode` (default `'default'`) now accepts `'strict-offline'`. It requires `fontsDir`, makes no remote font request (including the GitHub raw catalog fallback), and throws `AcExHtmlFontError` — listing the missing or unreadable fonts the drawing needs through `missingFonts` / `unreadableFonts` — instead of logging the failure and exporting without them. Omit the option to keep the current behaviour. The exporter does not bundle fonts; point `fontsDir` at your own library. See [Self-Hosted Fonts and Templates](./self-hosted-fonts-and-templates#headless-html-exporter).

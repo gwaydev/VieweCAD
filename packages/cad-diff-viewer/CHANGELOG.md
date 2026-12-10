@@ -1,5 +1,25 @@
 # @mlightcad/cad-diff-viewer
 
+## 1.8.5
+
+### Patch Changes
+
+- e13350d: `AcApDiffViewer` now renders MText on the main thread by default, matching `MlCadViewer`. Worker-pool text rendering parses mesh fonts once per pool worker, so text-heavy drawings could exhaust renderer memory and crash the tab while a pane opened. Hosts that prefer the faster worker path can pass the new `useMainThreadDraw: false` option.
+
+  Opening a drawing in the second pane while the first pane was still finishing an open no longer restores the second pane's empty drop card or moves focus back to the first pane: the pane keeps its incoming file name in the header and stays focused until its own open settles.
+
+- feat: adds AutoCAD-compatible XCLIP, CLIP, and IMAGECLIP for block and image cropping, streams text after the open overlay with optional background loading, and exposes HTML host viewer and cursor controls. ViewCube hover matches AutoCAD’s face partitions, mesh-glyph batching stays stable on large drawings, and PDF Smart framing keeps XCLIP sheets and dominant clusters on page
+- Updated dependencies [4693cf2]
+- Updated dependencies [7bbef76]
+- Updated dependencies [309586f]
+- Updated dependencies [36b4140]
+- Updated dependencies [272fb0d]
+- Updated dependencies
+- Updated dependencies [a84dcd4]
+- Updated dependencies [90200c8]
+- Updated dependencies [9d0bf5e]
+  - @mlightcad/cad-simple-viewer@1.8.5
+
 ## 1.8.4
 
 ### Patch Changes

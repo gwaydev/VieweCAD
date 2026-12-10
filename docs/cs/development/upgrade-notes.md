@@ -6,7 +6,7 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Nejnovější (nevydáno)
+## 1.8.5: Přísná offline písma a souřadnice kurzoru hostitele
 
 ::: info Přísný offline režim písem pro HTML exportér
 `AcExHtmlExporterOptions.fontsMode` (výchozí `'default'`) nově přijímá `'strict-offline'`. Tento režim vyžaduje `fontsDir`, nevytváří žádné vzdálené požadavky na písma (včetně záložního katalogu GitHub raw) a pokud písma potřebná pro výkres chybí nebo je nelze přečíst, vyhodí `AcExHtmlFontError` a uvede je v `missingFonts` / `unreadableFonts`, místo aby chybu jen zapsal do protokolu a exportoval bez nich. Pokud volbu vynecháte, zůstane současné chování zachováno. Exportér písma nebalí; nasměrujte `fontsDir` na vlastní knihovnu písem. Viz [Vlastní hosting písem a šablon](./self-hosted-fonts-and-templates#headless-html-exporter).

@@ -1,5 +1,11 @@
 # @mlightcad/cad-demo-gallery
 
+## 1.8.5
+
+### Patch Changes
+
+- feat: adds AutoCAD-compatible XCLIP, CLIP, and IMAGECLIP for block and image cropping, streams text after the open overlay with optional background loading, and exposes HTML host viewer and cursor controls. ViewCube hover matches AutoCAD’s face partitions, mesh-glyph batching stays stable on large drawings, and PDF Smart framing keeps XCLIP sheets and dominant clusters on page
+
 ## 1.8.4
 
 ### Patch Changes

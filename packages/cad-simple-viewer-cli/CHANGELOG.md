@@ -1,5 +1,29 @@
 # @mlightcad/cad-simple-viewer-cli
 
+## 1.8.5
+
+### Patch Changes
+
+- 4693cf2: Speed up opening large drawings: text no longer waits for the whole preset font group (only for the fonts its styles use, plus fallback fonts when it has characters they do not cover). New open option `textLoading: 'blocking' | 'background'`; with `'background'` the open overlay hides once linework is drawn and text streams in afterwards, reported on the new `open-text-loading` event. In that mode text layout also waits until the drawing has been read, so it no longer delays the first frame. Blocks containing text now draw their linework right away instead of waiting for their text's fonts. `MlCadViewer` defaults to `'background'` and shows "Loading text" in the status bar. The CLI gains `--cpu-profile`, `--user-data-dir`, `--fonts-dir`, `--network` and `--open-profile` for open-time benchmarking.
+- feat: adds AutoCAD-compatible XCLIP, CLIP, and IMAGECLIP for block and image cropping, streams text after the open overlay with optional background loading, and exposes HTML host viewer and cursor controls. ViewCube hover matches AutoCAD’s face partitions, mesh-glyph batching stays stable on large drawings, and PDF Smart framing keeps XCLIP sheets and dominant clusters on page
+- Updated dependencies [4693cf2]
+- Updated dependencies [7bbef76]
+- Updated dependencies [309586f]
+- Updated dependencies [95325b2]
+- Updated dependencies [36b4140]
+- Updated dependencies [5fb42a1]
+- Updated dependencies [272fb0d]
+- Updated dependencies
+- Updated dependencies [a84dcd4]
+- Updated dependencies [90200c8]
+- Updated dependencies [9d0bf5e]
+  - @mlightcad/cad-simple-viewer@1.8.5
+  - @mlightcad/cad-html-plugin@1.8.5
+  - @mlightcad/pdf-renderer@1.8.5
+  - @mlightcad/cad-pdf-core@1.8.5
+  - @mlightcad/cad-pdf-plugin@1.8.5
+  - @mlightcad/cad-svg-plugin@1.8.5
+
 ## 1.8.4
 
 ### Patch Changes

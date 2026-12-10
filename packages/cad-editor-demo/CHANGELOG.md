@@ -1,5 +1,41 @@
 # @mlightcad/cad-editor-demo
 
+## 1.8.5
+
+### Patch Changes
+
+- feat: adds AutoCAD-compatible XCLIP, CLIP, and IMAGECLIP for block and image cropping, streams text after the open overlay with optional background loading, and exposes HTML host viewer and cursor controls. ViewCube hover matches AutoCAD’s face partitions, mesh-glyph batching stays stable on large drawings, and PDF Smart framing keeps XCLIP sheets and dominant clusters on page
+- Updated dependencies [7f14127]
+- Updated dependencies [4693cf2]
+- Updated dependencies [7bbef76]
+- Updated dependencies [13187e9]
+- Updated dependencies [309586f]
+- Updated dependencies [95325b2]
+- Updated dependencies [ea9cbf9]
+- Updated dependencies [36b4140]
+- Updated dependencies [5fb42a1]
+- Updated dependencies [272fb0d]
+- Updated dependencies
+- Updated dependencies [a84dcd4]
+- Updated dependencies [90200c8]
+- Updated dependencies [9d0bf5e]
+  - @mlightcad/cad-editor@1.8.5
+  - @mlightcad/cad-simple-viewer@1.8.5
+  - @mlightcad/three-renderer@1.8.5
+  - @mlightcad/cad-html-plugin@1.8.5
+  - @mlightcad/pdf-renderer@1.8.5
+  - @mlightcad/cad-pdf-core@1.8.5
+  - @mlightcad/cad-pdf-plugin@1.8.5
+  - @mlightcad/cad-agent-core@1.8.5
+  - @mlightcad/cad-agent-plugin@1.8.5
+  - @mlightcad/cad-google-drive-plugin@1.8.5
+  - @mlightcad/cad-llm-plugin@1.8.5
+  - @mlightcad/cad-onedrive-plugin@1.8.5
+  - @mlightcad/cad-paddleocr-plugin@1.8.5
+  - @mlightcad/cad-script-core@1.8.5
+  - @mlightcad/cad-script-plugin@1.8.5
+  - @mlightcad/cad-svg-converter@1.8.5
+
 ## 1.8.4
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @mlightcad/three-renderer
 
+## 1.8.5
+
+### Patch Changes
+
+- 13187e9: Drawing text inside a large block insert is no longer quadratic in the size of the block: before mesh glyphs are batched, only the parent's own world matrix is refreshed, instead of the world matrices of the parent's whole subtree (every object of the block) once per text. Glyphs are placed with the parent's current matrix as before.
+- ea9cbf9: Mesh-glyph InstancedMesh batching no longer drops the captured placement AABB from the entity selection box: `updateSelectionBox` now treats that AABB as geometry (and unions it with any remaining child ink) instead of replacing it with the logical renderer box alone.
+- 36b4140: Fix shredded TrueType mesh-glyph text on large-coordinate drawings by bucketing InstancedMeshes into spatial cells, isolating shared unit-glyph geometry/materials per mesh, pruning orphan meshes on TEXT/MTEXT rebuild, and rescheduling the mesh-glyph flush when convert work is still draining.
+- 272fb0d: Fix PDF framing for XCLIP’d multi-sheet drawings: shrink INSERT page fit to the keep-interior clip window, keep Zoom Smart on clipped roots (not leaf clusters), and use PDF drawable Smart/Extents instead of the canvas fitBox so neighboring sheets stay on the page. Async IMAGE boxes rebase through the entity CTM so they do not inflate model-space framing.
+- feat: adds AutoCAD-compatible XCLIP, CLIP, and IMAGECLIP for block and image cropping, streams text after the open overlay with optional background loading, and exposes HTML host viewer and cursor controls. ViewCube hover matches AutoCAD’s face partitions, mesh-glyph batching stays stable on large drawings, and PDF Smart framing keeps XCLIP sheets and dominant clusters on page
+- 9d0bf5e: Add AutoCAD-compatible XCLIP for block references / xrefs: new boundary (rectangular, polygonal, select polyline, invert), ON/OFF/Delete/Polyline/Clipdepth prompts, WebGL spatial clipping (material planes + CPU truncation for fills/lines), and matching PDF path clipping. Bumps `@mlightcad/data-model` / `@mlightcad/libredwg-converter` to 1.16.18 / 3.16.18 for `AcDbSpatialFilter` support.
+
 ## 1.8.4
 
 ### Patch Changes

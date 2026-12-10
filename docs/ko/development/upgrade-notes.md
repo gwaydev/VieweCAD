@@ -6,7 +6,7 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## 최신(미출시)
+## 1.8.5: 엄격한 오프라인 글꼴과 호스트 커서 좌표
 
 ::: info HTML 내보내기의 엄격한 오프라인 글꼴 모드
 `AcExHtmlExporterOptions.fontsMode`(기본값 `'default'`)가 이제 `'strict-offline'`을 받습니다. 이 모드는 `fontsDir`이 필요하고, 원격 글꼴 요청(GitHub raw 카탈로그 폴백 포함)을 전혀 하지 않으며, 도면에 필요한 글꼴이 없거나 읽을 수 없으면 로그만 남기고 계속하는 대신 `AcExHtmlFontError`를 발생시켜 `missingFonts` / `unreadableFonts`로 해당 글꼴을 나열합니다. 옵션을 생략하면 기존 동작이 유지됩니다. 내보내기 도구는 글꼴을 포함하지 않으므로 `fontsDir`을 직접 보유한 글꼴 라이브러리로 지정하세요. [자체 호스팅 글꼴 및 템플릿](./self-hosted-fonts-and-templates#headless-html-exporter)을 참고하세요.

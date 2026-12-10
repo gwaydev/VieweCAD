@@ -6,7 +6,7 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## 最新（未リリース）
+## 1.8.5: 厳格なオフラインフォントとホストのカーソル座標
 
 ::: info HTML エクスポーターの厳格なオフラインフォントモード
 `AcExHtmlExporterOptions.fontsMode`（既定は `'default'`）が `'strict-offline'` を受け付けるようになりました。このモードでは `fontsDir` が必須で、リモートのフォント要求（GitHub raw カタログへのフォールバックを含む）は一切行われません。図面に必要なフォントが見つからない、または読み取れない場合は、ログに記録して続行する代わりに `AcExHtmlFontError` をスローし、`missingFonts` / `unreadableFonts` で該当フォントを一覧します。オプションを省略すれば従来の動作のままです。エクスポーターはフォントを同梱しないため、`fontsDir` には独自のフォントライブラリを指定してください。[自己ホストのフォントとテンプレート](./self-hosted-fonts-and-templates#headless-html-exporter)を参照してください。
