@@ -31,11 +31,11 @@
     "lint:fix": "eslint --fix --quiet src/"
   },
   "devDependencies": {
-    "@mlightcad/data-model": "1.16.20",
+    "@mlightcad/data-model": "1.16.21",
     "@types/svg-parser": "2.0.6"
   },
   "peerDependencies": {
-    "@mlightcad/data-model": "1.16.20"
+    "@mlightcad/data-model": "1.16.21"
   },
   "dependencies": {
     "svg-parser": "2.1.0"
