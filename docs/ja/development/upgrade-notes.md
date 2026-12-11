@@ -6,7 +6,7 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## 最新
+## 1.8.7: HTML ホスト 2D カメラ操作
 
 ::: info HTML ホスト 2D カメラ操作
 ホストブリッジに `set-camera`、`pan`、`fit-bounds` と `AcExHtmlHostState.features` が追加されます。カメラ中心はアクティブ レイアウトの作図単位、`zoom` は表示倍率です（単位あたりのピクセル数ではありません）。`pan` は CSS ピクセルで、正の値は図面を右 / 下へ移動します。`fit-bounds.margin` の既定値は `0.9`、範囲は `0.1–1` です。ジオメトリの準備完了が必要で、オービット中は `unsupported` を返します。ブリッジのバージョン 1 は維持されます。[HTML ビューアのホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。

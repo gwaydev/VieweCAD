@@ -6,7 +6,7 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Nejnovější
+## 1.8.7: Ovládání 2D kamery HTML hostitele
 
 ::: info Ovládání 2D kamery HTML hostitele
 Hostitelský most přidává příkazy `set-camera`, `pan` a `fit-bounds` a pole `features` v `AcExHtmlHostState`. Středy kamery používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Posuny `pan` jsou v CSS pixelech (kladné hodnoty posunou obsah doprava / dolů); výchozí `fit-bounds.margin` je `0.9`, rozsah `0.1–1`. Příkazy vyžadují připravenou geometrii a v orbitu vracejí `unsupported`. Verze mostu zůstává 1. Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).

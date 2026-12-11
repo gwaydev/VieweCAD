@@ -1,5 +1,15 @@
 # @mlightcad/cad-pdf-exporter
 
+## 1.8.7
+
+### Patch Changes
+
+- feat: extends the HTML host bridge with 2D camera controls (set-camera, pan, fit-bounds), opt-in camera reporting with world-to-CSS transforms, and zoom-at for anchoring zoom on a CSS pixel. Also improves the MCP server setup guide and tool auto-triggering
+- Updated dependencies
+  - @mlightcad/cad-pdf-core@1.8.7
+  - @mlightcad/pdf-renderer@1.8.7
+  - @mlightcad/three-renderer@1.8.7
+
 ## 1.8.6
 
 ### Patch Changes

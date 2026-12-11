@@ -6,7 +6,7 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## 최신
+## 1.8.7: HTML 호스트 2D 카메라 제어
 
 ::: info HTML 호스트 2D 카메라 제어
 호스트 브리지에 `set-camera`, `pan`, `fit-bounds` 명령과 `AcExHtmlHostState`의 `features` 필드가 추가됩니다. 카메라 중심은 활성 레이아웃 도면 단위이며 `zoom`은 단위당 픽셀 수가 아닌 배율입니다. `pan`은 CSS 픽셀 단위이고 양수 값은 도면 내용을 오른쪽 / 아래로 이동합니다. `fit-bounds.margin` 기본값은 `0.9`, 범위는 `0.1–1`입니다. 명령은 지오메트리가 준비되어야 하며 궤도 중에는 `unsupported`를 반환합니다. 브리지 버전 1은 유지됩니다. [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.

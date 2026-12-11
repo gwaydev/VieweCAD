@@ -1,5 +1,16 @@
 # @mlightcad/cad-agent-plugin
 
+## 1.8.7
+
+### Patch Changes
+
+- feat: extends the HTML host bridge with 2D camera controls (set-camera, pan, fit-bounds), opt-in camera reporting with world-to-CSS transforms, and zoom-at for anchoring zoom on a CSS pixel. Also improves the MCP server setup guide and tool auto-triggering
+- Updated dependencies
+  - @mlightcad/cad-agent-core@1.8.7
+  - @mlightcad/cad-llm-plugin@1.8.7
+  - @mlightcad/cad-script-core@1.8.7
+  - @mlightcad/cad-simple-viewer@1.8.7
+
 ## 1.8.6
 
 ### Patch Changes

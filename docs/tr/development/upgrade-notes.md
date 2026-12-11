@@ -6,7 +6,7 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## En Son
+## 1.8.7: HTML ana bilgisayar 2B kamera denetimleri
 
 ::: info HTML ana bilgisayar 2B kamera denetimleri
 Ana bilgisayar köprüsüne `set-camera`, `pan`, `fit-bounds` komutları ve `AcExHtmlHostState` içinde `features` alanı eklenir. Kamera merkezleri etkin yerleşim çizim birimlerini kullanır; `zoom` birim başına piksel değil görünüm ölçeğidir. `pan` farkları CSS pikselidir; pozitif değerler çizim içeriğini sağa / aşağı taşır. `fit-bounds.margin` varsayılanı `0.9`, aralığı `0.1–1` olur. Komutlar geometrinin hazır olmasını gerektirir ve yörüngede `unsupported` döndürür. Köprü sürümü 1 olarak kalır. [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu) bölümüne bakın.
