@@ -82,7 +82,15 @@ function guideSidebar(prefix: string, labels: Record<string, string>) {
               {
                 text: labels.aiPdfToCad,
                 link: `${prefix}/guide/ai/pdf-to-cad`
-              }
+              },
+              ...(labels.aiMcpServer
+                ? [
+                    {
+                      text: labels.aiMcpServer,
+                      link: `${prefix}/guide/ai/cad-mcp-server`
+                    }
+                  ]
+                : [])
             ]
           }
         ]
@@ -427,7 +435,8 @@ export default withMermaid({
               aiModelSettings: 'AI 模型设置',
               aiAgent: 'CAD 智能助手',
               aiSmartBlocks: '智能块',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'CAD MCP 服务器'
             }),
             '/zh/development/': developmentSidebar('/zh', {
               groupGettingStarted: '快速上手',
@@ -519,7 +528,8 @@ export default withMermaid({
               aiModelSettings: 'AI Model Settings',
               aiAgent: 'CAD Agent',
               aiSmartBlocks: 'Smart Blocks',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'CAD MCP Server'
             }),
             '/development/': developmentSidebar('', {
               groupGettingStarted: 'Getting Started',
@@ -611,7 +621,8 @@ export default withMermaid({
               aiModelSettings: 'AI モデル設定',
               aiAgent: 'CAD エージェント',
               aiSmartBlocks: 'スマート ブロック',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'CAD MCP サーバー'
             }),
             '/ja/development/': developmentSidebar('/ja', {
               groupGettingStarted: 'はじめに',
@@ -703,7 +714,8 @@ export default withMermaid({
               aiModelSettings: 'AI 모델 설정',
               aiAgent: 'CAD 에이전트',
               aiSmartBlocks: '스마트 블록',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'CAD MCP 서버'
             }),
             '/ko/development/': developmentSidebar('/ko', {
               groupGettingStarted: '시작하기',
@@ -796,7 +808,8 @@ export default withMermaid({
               aiModelSettings: 'إعدادات نموذج الذكاء الاصطناعي',
               aiAgent: 'وكيل CAD',
               aiSmartBlocks: 'الكتل الذكية',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'خادم CAD MCP'
             }),
             '/ar/development/': developmentSidebar('/ar', {
               groupGettingStarted: 'البدء',
@@ -888,7 +901,8 @@ export default withMermaid({
               aiModelSettings: 'Nastavení modelu AI',
               aiAgent: 'Agent AI',
               aiSmartBlocks: 'Chytré bloky',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'Server CAD MCP'
             }),
             '/cs/development/': developmentSidebar('/cs', {
               groupGettingStarted: 'Začínáme',
@@ -981,7 +995,8 @@ export default withMermaid({
               aiModelSettings: 'Yapay Zekâ Modeli Ayarları',
               aiAgent: 'CAD Ajanı',
               aiSmartBlocks: 'Akıllı Bloklar',
-              aiPdfToCad: 'PDF to CAD'
+              aiPdfToCad: 'PDF to CAD',
+              aiMcpServer: 'CAD MCP Sunucusu'
             }),
             '/tr/development/': developmentSidebar('/tr', {
               groupGettingStarted: 'Başlangıç',
