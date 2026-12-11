@@ -90,6 +90,11 @@ import {
   showAcExHtmlAccessExpired
 } from './AcExHtmlAccessGate.js'
 import {
+  ACEX_HTML_CAMERA_FRUSTUM,
+  acexHtmlFitZoomForViewport,
+  acexHtmlResolveCameraTransform
+} from './AcExHtmlCameraTransform.js'
+import {
   acexHtmlIsPhoneLayout,
   setupAcExHtmlDrawerSheets
 } from './AcExHtmlDrawerSheet.js'
@@ -211,7 +216,7 @@ import {
 } from './AcExViewerMemory.js'
 
 /** Matches {@link AcTrBaseView} orthographic half-height in world units. */
-const ACEX_CAMERA_FRUSTUM = 400
+const ACEX_HTML_HOST_FEATURES = ['set-camera', 'pan', 'fit-bounds'] as const
 /**
  * Default camera Z / half-depth band. Matches {@link ACEX_HTML_DEFAULT_DEPTH_HALF}.
  * Elevated geometry grows the band via {@link acexHtmlFitOrthographicDepthRange}.
@@ -1758,10 +1763,10 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const w = width ?? size.width
     const h = height ?? size.height
     const aspect = w / h
-    camera.left = -aspect * ACEX_CAMERA_FRUSTUM
-    camera.right = aspect * ACEX_CAMERA_FRUSTUM
-    camera.top = ACEX_CAMERA_FRUSTUM
-    camera.bottom = -ACEX_CAMERA_FRUSTUM
+    camera.left = -aspect * ACEX_HTML_CAMERA_FRUSTUM
+    camera.right = aspect * ACEX_HTML_CAMERA_FRUSTUM
+    camera.top = ACEX_HTML_CAMERA_FRUSTUM
+    camera.bottom = -ACEX_HTML_CAMERA_FRUSTUM
     camera.updateProjectionMatrix()
     orbitCamera.left = camera.left
     orbitCamera.right = camera.right
@@ -1836,11 +1841,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     }
 
     const { width, height } = getCanvasSize()
+    if (width <= 0 || height <= 0) return
     const spanX = Math.max(extents.maxX - extents.minX, FLOAT_TOL)
     const spanY = Math.max(extents.maxY - extents.minY, FLOAT_TOL)
     const centerX = (extents.minX + extents.maxX) / 2
     const centerY = (extents.minY + extents.maxY) / 2
-    const zoom = Math.min(width / spanX, height / spanY) * margin
+    const zoom = acexHtmlFitZoomForViewport(
+      width,
+      height,
+      spanX,
+      spanY,
+      margin
+    )
     flyTo(centerX, centerY, zoom)
     render()
   }
@@ -3820,6 +3832,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   }
 
   const getHostState = (): AcExHtmlHostState => ({
+    features: ACEX_HTML_HOST_FEATURES,
     viewerMode,
     readiness: { ...readiness },
     exportLayouts: snapshot.meta.exportLayouts !== false,
@@ -4029,6 +4042,80 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     switch (command.type) {
       case 'get-state':
         return
+      case 'set-camera': {
+        requireGeometry()
+        if (is3DOrbitEnabled) {
+          throw new AcExHtmlHostBridgeError(
+            'unsupported',
+            'Setting the 2D camera is unavailable during orbit'
+          )
+        }
+        const zoom = Math.min(
+          controls.maxZoom,
+          Math.max(controls.minZoom, command.zoom)
+        )
+        flyTo(command.centerX, command.centerY, zoom)
+        render()
+        break
+      }
+      case 'pan': {
+        requireGeometry()
+        if (is3DOrbitEnabled) {
+          throw new AcExHtmlHostBridgeError(
+            'unsupported',
+            '2D panning is unavailable during orbit'
+          )
+        }
+        const rect = renderer.domElement.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) {
+          throw new AcExHtmlHostBridgeError(
+            'not-ready',
+            'The viewer canvas has no size'
+          )
+        }
+        const { pixelsPerUnit } = acexHtmlResolveCameraTransform(
+          camera,
+          rect.width,
+          rect.height
+        )
+        const centerX = controls.target.x - command.dx / pixelsPerUnit
+        const centerY = controls.target.y + command.dy / pixelsPerUnit
+        if (!Number.isFinite(centerX) || !Number.isFinite(centerY)) {
+          throw new AcExHtmlHostBridgeError(
+            'invalid-command',
+            'The pan distance is outside the supported range'
+          )
+        }
+        flyTo(centerX, centerY, camera.zoom)
+        render()
+        break
+      }
+      case 'fit-bounds': {
+        requireGeometry()
+        if (is3DOrbitEnabled) {
+          throw new AcExHtmlHostBridgeError(
+            'unsupported',
+            'Fitting 2D bounds is unavailable during orbit'
+          )
+        }
+        const { width, height } = getCanvasSize()
+        if (width <= 0 || height <= 0) {
+          throw new AcExHtmlHostBridgeError(
+            'not-ready',
+            'The viewer canvas has no size'
+          )
+        }
+        zoomToExtents(
+          {
+            minX: command.minX,
+            minY: command.minY,
+            maxX: command.maxX,
+            maxY: command.maxY
+          },
+          command.margin ?? 0.9
+        )
+        break
+      }
       case 'set-navigation':
         requireGeometry()
         toolbarHandlers.setNavMode(command.mode)
