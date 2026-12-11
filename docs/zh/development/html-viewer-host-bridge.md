@@ -246,7 +246,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 查看器侧会对命令串行化：布局切换完成后再执行下一条命令。
 
-`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan`、`fit-bounds` 和 `camera-reporting`。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。这些命令作用于当前布局的 2D 视图，在三维轨道模式下返回 `unsupported`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
+`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan`、`fit-bounds`、`zoom-at` 和 `camera-reporting`。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。这些命令作用于当前布局的 2D 视图，在三维轨道模式下返回 `unsupported`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
 
 ---
 
@@ -261,6 +261,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | 以布局单位设置活动 2D 视图；`zoom` 限制在相机控件范围内（轨道视图中返回 `unsupported`）                                           |
 | `{ type: 'pan', dx, dy }`                                 | 按 CSS 像素平移；正 `dx` / `dy` 会使图形内容向右 / 下移动。每个值须在 ±1,000,000 范围内（轨道视图中返回 `unsupported`）           |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 将当前布局中的非空矩形适配视口；`margin` 是视口填充比例（默认 `0.9`，范围 `0.1–1`；轨道视图中返回 `unsupported`）                 |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | 围绕相对画布左上角的 CSS 像素点缩放 2D 视图，并固定该点下的图形位置（轨道视图中返回 `unsupported`）                               |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`，或带可选 `step` 倍数的 `'in' \| 'out'`（`> 1`，默认 `1.2`）                                    |
 | `{ type: 'cancel' }`                                      | 取消当前工具                                                                                                                      |
 | `{ type: 'layer-panel', open }`                           | 打开 / 关闭图层抽屉                                                                                                               |
@@ -301,7 +302,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

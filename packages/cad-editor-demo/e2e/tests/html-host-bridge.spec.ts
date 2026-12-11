@@ -658,7 +658,13 @@ test('host camera commands set, pan and fit the active 2D view', async ({
   if (!rect) throw new Error('Canvas bounds unavailable')
   const initial = success(await command(page, { type: 'get-state' }))
   expect(initial.features).toEqual(
-    expect.arrayContaining(['set-camera', 'pan', 'fit-bounds'])
+    expect.arrayContaining([
+      'set-camera',
+      'pan',
+      'fit-bounds',
+      'zoom-at',
+      'camera-reporting'
+    ])
   )
 
   const positioned = success(
@@ -744,7 +750,8 @@ test('rejects 2D camera commands during 3D orbit', async ({ page }) => {
   const commands: AcExHtmlHostCommand[] = [
     { type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 },
     { type: 'pan', dx: 10, dy: 10 },
-    { type: 'fit-bounds', minX: 0, minY: 0, maxX: 10, maxY: 10 }
+    { type: 'fit-bounds', minX: 0, minY: 0, maxX: 10, maxY: 10 },
+    { type: 'zoom-at', factor: 2, cssX: 10, cssY: 10 }
   ]
   for (const hostCommand of commands) {
     expect(await command(page, hostCommand)).toMatchObject({
@@ -755,6 +762,47 @@ test('rejects 2D camera commands during 3D orbit', async ({ page }) => {
   expect(success(await command(page, { type: 'get-state' })).camera).toEqual(
     camera
   )
+})
+
+test('host zoom-at preserves the drawing point under its CSS anchor', async ({
+  page
+}) => {
+  await openHost(page)
+  const bounds = await canvasBounds(page)
+  const before = success(await command(page, { type: 'get-state' }))
+  const cssX = bounds.width * 0.3
+  const cssY = bounds.height * 0.65
+  const drawingPoint = (state: AcExHtmlHostState) => {
+    const pixelsPerUnit = (state.camera.zoom * bounds.height) / 800
+    return {
+      x: state.camera.centerX + (cssX - bounds.width / 2) / pixelsPerUnit,
+      y: state.camera.centerY - (cssY - bounds.height / 2) / pixelsPerUnit
+    }
+  }
+  const beforePoint = drawingPoint(before)
+  const zoomed = success(
+    await command(page, {
+      type: 'zoom-at',
+      factor: 1.75,
+      cssX,
+      cssY
+    })
+  )
+  expect(zoomed.camera.zoom).toBeCloseTo(before.camera.zoom * 1.75)
+  const afterPoint = drawingPoint(zoomed)
+  expect(afterPoint.x).toBeCloseTo(beforePoint.x, 8)
+  expect(afterPoint.y).toBeCloseTo(beforePoint.y, 8)
+  expect(
+    await command(page, {
+      type: 'zoom-at',
+      factor: 2,
+      cssX: -1,
+      cssY: 0
+    })
+  ).toMatchObject({
+    ok: false,
+    error: { code: 'invalid-command' }
+  })
 })
 
 test('combines host controls with opt-in 3D navigation', async ({ page }) => {

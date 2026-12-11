@@ -247,7 +247,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
-`AcExHtmlHostState.features` は、このビューアが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`camera-reporting`）を列挙します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。これらのコマンドはアクティブ レイアウトの 2D で動作し、3D オービット中は `unsupported` を返します。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
+`AcExHtmlHostState.features` は、このビューアが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting`）を列挙します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。これらのコマンドはアクティブ レイアウトの 2D で動作し、3D オービット中は `unsupported` を返します。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
 
 ---
 
@@ -262,6 +262,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | アクティブな 2D ビューをレイアウト単位で設定。`zoom` はカメラ操作範囲に収められます（オービット中は `unsupported`）                                                                          |
 | `{ type: 'pan', dx, dy }`                                 | CSS ピクセルでパン。正の `dx` / `dy` は図面を右 / 下へ移動します。各値は ±1,000,000 以内（オービット中は `unsupported`）                                                                     |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | アクティブ レイアウトの空でない矩形にフィット。`margin` はビューポートを埋める割合（既定 `0.9`、範囲 `0.1–1`、オービット中は `unsupported`）                                                 |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | キャンバス左上基準の CSS ピクセル位置を中心に 2D ズームし、その位置の作図点を固定します（オービット中は `unsupported`）                                                                      |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`、または任意の `step` 倍率付き `'in' \| 'out'`（`> 1`、既定 `1.2`）                                                                                         |
 | `{ type: 'cancel' }`                                      | アクティブなツールをキャンセル                                                                                                                                                               |
 | `{ type: 'layer-panel', open }`                           | 画層ドロワーを開く / 閉じる                                                                                                                                                                  |
@@ -302,7 +303,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

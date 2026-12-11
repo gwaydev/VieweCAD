@@ -247,7 +247,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 명령은 뷰어 쪽에서 직렬화됩니다. 레이아웃 전환이 끝난 후 다음 명령이 실행됩니다.
 
-`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`, `camera-reporting`)을 나열합니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. 이 명령들은 활성 레이아웃의 2D에서 동작하며 3D 궤도 중에는 `unsupported`를 반환합니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
+`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`)을 나열합니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. 이 명령들은 활성 레이아웃의 2D에서 동작하며 3D 궤도 중에는 `unsupported`를 반환합니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
 
 ---
 
@@ -262,6 +262,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | 활성 2D 뷰를 레이아웃 단위로 설정합니다. `zoom`은 카메라 컨트롤 범위로 제한됩니다(궤도 중 `unsupported`)                                                                    |
 | `{ type: 'pan', dx, dy }`                                 | CSS 픽셀만큼 이동합니다. 양의 `dx` / `dy`는 도면 내용을 오른쪽 / 아래로 옮깁니다. 각 값은 ±1,000,000 이내여야 합니다(궤도 중 `unsupported`)                                 |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 활성 레이아웃의 비어 있지 않은 사각형에 맞춥니다. `margin`은 뷰포트를 채울 비율입니다(기본 `0.9`, 범위 `0.1–1`, 궤도 중 `unsupported`)                                      |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | 캔버스 왼쪽 위 기준 CSS 픽셀 지점을 중심으로 2D 확대/축소하며 그 아래 도면 점을 고정합니다(궤도 중 `unsupported`)                                                           |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, 또는 선택적 `step` 배율이 있는 `'in' \| 'out'`(`> 1`, 기본값 `1.2`)                                                                      |
 | `{ type: 'cancel' }`                                      | 활성 도구 취소                                                                                                                                                              |
 | `{ type: 'layer-panel', open }`                           | 도면층 서랍 열기 / 닫기                                                                                                                                                     |
@@ -302,7 +303,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

@@ -247,7 +247,7 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
-`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds` ve `camera-reporting`. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. Bu komutlar etkin yerleşimde 2B olarak çalışır ve 3B yörüngede `unsupported` döndürür. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
+`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds`, `zoom-at` ve `camera-reporting`. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. Bu komutlar etkin yerleşimde 2B olarak çalışır ve 3B yörüngede `unsupported` döndürür. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
 
 ---
 
@@ -262,6 +262,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | Etkin 2B görünümü yerleşim birimleriyle ayarlar; `zoom` kamera denetim aralığına kısıtlanır (yörüngede `unsupported`)                                                                                             |
 | `{ type: 'pan', dx, dy }`                                 | CSS pikseliyle kaydırır; pozitif `dx` / `dy` çizim içeriğini sağa / aşağı taşır. Her değer ±1.000.000 içinde olmalıdır (yörüngede `unsupported`)                                                                  |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Etkin yerleşimde boş olmayan bir dikdörtgene sığdırır; `margin` görünüm alanının doldurulacak oranıdır (varsayılan `0.9`, aralık `0.1–1`; yörüngede `unsupported`)                                                |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | Tuvalin sol üstüne göre CSS piksel noktasının çevresinde 2B yakınlaştırır ve o noktadaki çizim konumunu sabit tutar (yörüngede `unsupported`)                                                                     |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, veya isteğe bağlı `step` çarpanıyla `'in' \| 'out'` (`> 1`, varsayılan `1.2`)                                                                                                  |
 | `{ type: 'cancel' }`                                      | Etkin aracı iptal eder                                                                                                                                                                                            |
 | `{ type: 'layer-panel', open }`                           | Katman çekmecesini açar / kapatır                                                                                                                                                                                 |
@@ -302,7 +303,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

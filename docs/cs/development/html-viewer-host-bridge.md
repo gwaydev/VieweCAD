@@ -247,7 +247,7 @@ Zatímco je dialog otevřený, další akce se soubory obvykle selžou s `busy`.
 
 Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skončí, než poběží další příkaz.
 
-`AcExHtmlHostState.features` uvádí příkazy kamery, které tento prohlížeč podporuje: `set-camera`, `pan`, `fit-bounds` a `camera-reporting`. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Tyto příkazy pracují s aktivním rozvržením ve 2D a v 3D orbitu vrací `unsupported`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
+`AcExHtmlHostState.features` uvádí příkazy kamery, které tento prohlížeč podporuje: `set-camera`, `pan`, `fit-bounds`, `zoom-at` a `camera-reporting`. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Tyto příkazy pracují s aktivním rozvržením ve 2D a v 3D orbitu vrací `unsupported`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
 
 ---
 
@@ -262,6 +262,7 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | Nastaví aktivní 2D pohled v jednotkách rozvržení; `zoom` se omezí na rozsah ovládání kamery (`unsupported` v orbitu)                                                                        |
 | `{ type: 'pan', dx, dy }`                                 | Posune pohled o CSS pixely; kladné `dx` / `dy` posune obsah doprava / dolů. Každý posun musí být v rozsahu ±1 000 000 (`unsupported` v orbitu)                                              |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Přizpůsobí neprázdný obdélník aktivního rozvržení; `margin` je část plochy, kterou má výřez vyplnit (výchozí `0.9`, rozsah `0.1–1`; v orbitu `unsupported`)                                 |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | Změní 2D zoom kolem bodu v CSS pixelech vůči plátnu a zachová bod výkresu pod kurzorem (`unsupported` v orbitu)                                                                             |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, nebo `'in' \| 'out'` s volitelným násobitelem `step` (`> 1`, výchozí `1.2`)                                                                              |
 | `{ type: 'cancel' }`                                      | Zruší aktivní nástroj                                                                                                                                                                       |
 | `{ type: 'layer-panel', open }`                           | Otevře / zavře zásuvku vrstev                                                                                                                                                               |
@@ -302,7 +303,7 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

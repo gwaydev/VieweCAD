@@ -61,7 +61,6 @@ describe('HTML host camera transform', () => {
     )
   })
 
-
   it('rejects a zero-sized viewport', () => {
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
     expect(() => acexHtmlResolveCameraTransform(camera, 0, 600)).toThrow(
