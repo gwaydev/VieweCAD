@@ -1,9 +1,11 @@
+import type { AcExHtmlHostWorldToClip } from '@mlightcad/cad-html-core'
 import * as THREE from 'three'
 
 import {
   ACEX_HTML_CAMERA_FRUSTUM,
   acexHtmlFitZoomForViewport,
-  acexHtmlResolveCameraTransform
+  acexHtmlResolveCameraTransform,
+  acexHtmlWriteWorldToClip
 } from '../src/AcExHtmlCameraTransform'
 
 describe('HTML host camera transform', () => {
@@ -69,5 +71,66 @@ describe('HTML host camera transform', () => {
     expect(() => acexHtmlFitZoomForViewport(0, 600, 10, 10, 0.9)).toThrow(
       'Fit zoom requires a non-zero viewport'
     )
+  })
+
+  it('projects a 3D world target through the orthographic clip matrix', () => {
+    const halfHeight = ACEX_HTML_CAMERA_FRUSTUM
+    const halfWidth = (4 / 3) * halfHeight
+    const camera = new THREE.OrthographicCamera(
+      -halfWidth,
+      halfWidth,
+      halfHeight,
+      -halfHeight,
+      0.1,
+      10000
+    )
+    const position = { x: 12, y: -24, z: 36 }
+    const target = { x: 2, y: 3, z: 4 }
+    camera.up.set(0, 0, 1)
+    camera.position.set(position.x, position.y, position.z)
+    camera.lookAt(target.x, target.y, target.z)
+    camera.zoom = 1.75
+    camera.updateProjectionMatrix()
+    const matrix = new THREE.Matrix4()
+    const worldToClip: [...AcExHtmlHostWorldToClip] = [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ]
+
+    acexHtmlWriteWorldToClip(camera, matrix, worldToClip)
+
+    const clipMatrix = new THREE.Matrix4().fromArray(worldToClip)
+    const targetClip = new THREE.Vector4(
+      target.x,
+      target.y,
+      target.z,
+      1
+    ).applyMatrix4(clipMatrix)
+    expect(targetClip.x / targetClip.w).toBeCloseTo(0)
+    expect(targetClip.y / targetClip.w).toBeCloseTo(0)
+
+    // THREE lookAt basis: z = eye-target, x = cross(up, z).
+    const eyeAxis = new THREE.Vector3(
+      position.x - target.x,
+      position.y - target.y,
+      position.z - target.z
+    ).normalize()
+    const up = new THREE.Vector3(0, 0, 1)
+    const right = new THREE.Vector3().crossVectors(up, eyeAxis).normalize()
+    const offsetDistance = halfWidth / camera.zoom
+    const offset = new THREE.Vector3(
+      target.x + right.x * offsetDistance,
+      target.y + right.y * offsetDistance,
+      target.z + right.z * offsetDistance
+    )
+    const offsetClip = new THREE.Vector4(
+      offset.x,
+      offset.y,
+      offset.z,
+      1
+    ).applyMatrix4(clipMatrix)
+    expect(offsetClip.x / offsetClip.w).toBeCloseTo(1)
+    expect(offsetClip.y / offsetClip.w).toBeCloseTo(0)
+    expect(worldToClip).toHaveLength(16)
+    expect(worldToClip.every(Number.isFinite)).toBe(true)
   })
 })

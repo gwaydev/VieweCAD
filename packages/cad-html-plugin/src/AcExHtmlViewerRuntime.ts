@@ -92,7 +92,9 @@ import {
 import {
   ACEX_HTML_CAMERA_FRUSTUM,
   acexHtmlFitZoomForViewport,
-  acexHtmlResolveCameraTransform
+  type AcExHtmlMutableWorldToClip,
+  acexHtmlResolveCameraTransform,
+  acexHtmlWriteWorldToClip
 } from './AcExHtmlCameraTransform.js'
 import {
   acexHtmlIsPhoneLayout,
@@ -225,7 +227,8 @@ const ACEX_HTML_HOST_FEATURES = [
   'pan',
   'fit-bounds',
   'zoom-at',
-  'camera-reporting'
+  'camera-reporting',
+  'orbit-camera'
 ] as const
 /**
  * Default camera Z / half-depth band. Matches {@link ACEX_HTML_DEFAULT_DEPTH_HALF}.
@@ -1856,13 +1859,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const spanY = Math.max(extents.maxY - extents.minY, FLOAT_TOL)
     const centerX = (extents.minX + extents.maxX) / 2
     const centerY = (extents.minY + extents.maxY) / 2
-    const zoom = acexHtmlFitZoomForViewport(
-      width,
-      height,
-      spanX,
-      spanY,
-      margin
-    )
+    const zoom = acexHtmlFitZoomForViewport(width, height, spanX, spanY, margin)
     flyTo(centerX, centerY, zoom)
     render()
   }
@@ -2662,8 +2659,13 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   }
   resetOrbitControlsFn = resetOrbitControls
 
-  const prepareOrbitAxis = () => {
-    if (orbitCamera.up.equals(new THREE.Vector3(0, 0, 1))) return
+  /**
+   * Align the orbit camera to CAD world Z-up and rebuild OrbitControls.
+   * Entering orbit copies the 2D camera's Y-up; controls also cache that axis
+   * at construction, so host set-camera must force this before reporting
+   * worldToClip.
+   */
+  const applyOrbitWorldUp = () => {
     const target = orbitControls.target
     const direction = orbitCamera.position.clone().sub(target)
     const distance = direction.length()
@@ -2687,6 +2689,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     orbitCamera.up.set(0, 0, 1)
     orbitCamera.lookAt(target)
     resetOrbitControls()
+  }
+
+  const prepareOrbitAxis = () => {
+    if (orbitCamera.up.equals(new THREE.Vector3(0, 0, 1))) return
+    applyOrbitWorldUp()
   }
 
   const applyOrbitOrientation = (
@@ -3934,6 +3941,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     unitX: THREE.Vector3
     unitY: THREE.Vector3
     transform: [number, number, number, number, number, number]
+    worldToClip: AcExHtmlMutableWorldToClip
+    worldToClipMatrix: THREE.Matrix4
   } | null = null
   const getHostCameraReport = (): AcExHtmlHostCameraReportData | null => {
     if (!readiness.geometry || layoutSwitchInProgress) return null
@@ -3943,6 +3952,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     if (!hostCameraReportScratch) {
       const transform: [number, number, number, number, number, number] = [
         0, 0, 0, 0, 0, 0
+      ]
+      const worldToClip: AcExHtmlMutableWorldToClip = [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
       ]
       hostCameraReportScratch = {
         report: {
@@ -3957,16 +3969,27 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
             height: 0,
             devicePixelRatio: 1
           },
-          worldToCss: transform
+          worldToCss: transform,
+          worldToClip: null
         },
         origin: new THREE.Vector3(),
         unitX: new THREE.Vector3(),
         unitY: new THREE.Vector3(),
-        transform
+        transform,
+        worldToClip,
+        worldToClipMatrix: new THREE.Matrix4()
       }
     }
 
-    const { report, origin, unitX, unitY, transform } = hostCameraReportScratch
+    const {
+      report,
+      origin,
+      unitX,
+      unitY,
+      transform,
+      worldToClip,
+      worldToClipMatrix
+    } = hostCameraReportScratch
     report.mode = is3DOrbitEnabled ? 'orbit' : '2d'
     report.layoutId = layout.btrId
     report.centerX = is3DOrbitEnabled
@@ -3982,9 +4005,15 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     if (is3DOrbitEnabled) {
       report.pixelsPerUnit = null
       report.worldToCss = null
+      acexHtmlWriteWorldToClip(orbitCamera, worldToClipMatrix, worldToClip)
+      if (!worldToClip.every(Number.isFinite)) {
+        return null
+      }
+      report.worldToClip = worldToClip
       return report
     }
 
+    report.worldToClip = null
     camera.updateMatrixWorld(true)
     origin.set(0, 0, 0).project(camera)
     const originX = origin.x
@@ -4144,6 +4173,51 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         return
       case 'set-camera': {
         requireGeometry()
+        if ('position' in command) {
+          if (!is3DOrbitEnabled) {
+            throw new AcExHtmlHostBridgeError(
+              'unsupported',
+              'Setting the orbit camera requires 3D orbit mode'
+            )
+          }
+          const distance = Math.hypot(
+            command.position.x - command.target.x,
+            command.position.y - command.target.y,
+            command.position.z - command.target.z
+          )
+          if (!Number.isFinite(distance) || distance <= 0) {
+            throw new AcExHtmlHostBridgeError(
+              'invalid-command',
+              'The orbit camera position and target must differ'
+            )
+          }
+          const zoom = Math.min(
+            orbitControls.maxZoom,
+            Math.max(orbitControls.minZoom, command.zoom)
+          )
+          if (!Number.isFinite(zoom) || zoom <= 0) {
+            throw new AcExHtmlHostBridgeError(
+              'invalid-command',
+              'The orbit camera zoom is outside the supported range'
+            )
+          }
+          orbitCamera.position.set(
+            command.position.x,
+            command.position.y,
+            command.position.z
+          )
+          orbitControls.target.set(
+            command.target.x,
+            command.target.y,
+            command.target.z
+          )
+          orbitCamera.zoom = zoom
+          orbitCamera.updateProjectionMatrix()
+          applyOrbitWorldUp()
+          updateCameraZoomUniform()
+          render()
+          break
+        }
         if (is3DOrbitEnabled) {
           throw new AcExHtmlHostBridgeError(
             'unsupported',

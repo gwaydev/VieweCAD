@@ -20,7 +20,8 @@ function state(): AcExHtmlHostState {
       'pan',
       'fit-bounds',
       'zoom-at',
-      'camera-reporting'
+      'camera-reporting',
+      'orbit-camera'
     ],
     viewerMode: 'view',
     readiness: { geometry: true, osnap: true },
@@ -210,7 +211,8 @@ describe('HTML host bridge', () => {
             'pan',
             'fit-bounds',
             'zoom-at',
-            'camera-reporting'
+            'camera-reporting',
+            'orbit-camera'
           ]
         })
       }),
@@ -221,6 +223,19 @@ describe('HTML host bridge', () => {
   it.each([
     { type: 'set-camera', centerX: Number.NaN, centerY: 0, zoom: 1 },
     { type: 'set-camera', centerX: 0, centerY: 0, zoom: 0 },
+    {
+      type: 'set-camera',
+      position: { x: 0, y: Number.NaN, z: 1 },
+      target: { x: 0, y: 0, z: 0 },
+      zoom: 1
+    },
+    {
+      type: 'set-camera',
+      position: { x: 0, y: 0, z: 1 },
+      target: { x: 0, y: 0, z: 0 },
+      centerX: 0,
+      zoom: 1
+    },
     { type: 'pan', dx: Number.POSITIVE_INFINITY, dy: 0 },
     { type: 'pan', dx: 1_000_001, dy: 0 },
     { type: 'zoom-at', factor: 0, cssX: 0, cssY: 0 },
@@ -247,6 +262,131 @@ describe('HTML host bridge', () => {
       }),
       'https://trusted.example'
     )
+  })
+
+  it('accepts the orbit camera command shape', async () => {
+    const callbacks: FrameRequestCallback[] = []
+    const previous = Object.getOwnPropertyDescriptor(
+      child,
+      'requestAnimationFrame'
+    )
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    const orbitCamera = {
+      type: 'set-camera',
+      position: { x: 12, y: -24, z: 36 },
+      target: { x: 2, y: 3, z: 4 },
+      zoom: 1.5
+    }
+    try {
+      send(command(orbitCamera))
+      expect(callbacks).toHaveLength(1)
+      callbacks[0]!(16)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(execute).toHaveBeenCalledWith(orbitCamera)
+    } finally {
+      if (previous) {
+        Object.defineProperty(child, 'requestAnimationFrame', previous)
+      } else {
+        Reflect.deleteProperty(child, 'requestAnimationFrame')
+      }
+    }
+  })
+
+  it('flushes pending set-camera when 2D and orbit shapes mix in one frame', async () => {
+    const callbacks: FrameRequestCallback[] = []
+    const canceled: number[] = []
+    const previousRaf = Object.getOwnPropertyDescriptor(
+      child,
+      'requestAnimationFrame'
+    )
+    const previousCancel = Object.getOwnPropertyDescriptor(
+      child,
+      'cancelAnimationFrame'
+    )
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    Object.defineProperty(child, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (frame: number) => canceled.push(frame)
+    })
+    const orbitCamera = {
+      type: 'set-camera',
+      position: { x: 12, y: -24, z: 36 },
+      target: { x: 2, y: 3, z: 4 },
+      zoom: 1.5
+    }
+    try {
+      send({
+        ...command({ type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 }),
+        requestId: 'camera-2d'
+      })
+      send({
+        ...command(orbitCamera),
+        requestId: 'camera-orbit'
+      })
+      // Shape change flushes the 2D command immediately and reschedules orbit.
+      expect(canceled).toEqual([1])
+      expect(callbacks).toHaveLength(2)
+      const flushQueue = async () => {
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+      }
+      await flushQueue()
+      expect(execute).toHaveBeenCalledTimes(1)
+      expect(execute).toHaveBeenNthCalledWith(1, {
+        type: 'set-camera',
+        centerX: 1,
+        centerY: 2,
+        zoom: 3
+      })
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'result',
+          requestId: 'camera-2d',
+          ok: true
+        }),
+        'https://trusted.example'
+      )
+
+      callbacks[1]!(16)
+      await flushQueue()
+
+      expect(execute).toHaveBeenCalledTimes(2)
+      expect(execute).toHaveBeenNthCalledWith(2, orbitCamera)
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'result',
+          requestId: 'camera-orbit',
+          ok: true
+        }),
+        'https://trusted.example'
+      )
+    } finally {
+      if (previousRaf) {
+        Object.defineProperty(child, 'requestAnimationFrame', previousRaf)
+      } else {
+        Reflect.deleteProperty(child, 'requestAnimationFrame')
+      }
+      if (previousCancel) {
+        Object.defineProperty(child, 'cancelAnimationFrame', previousCancel)
+      } else {
+        Reflect.deleteProperty(child, 'cancelAnimationFrame')
+      }
+    }
   })
 
   it('ignores a wrong origin, wrong source, and wrong channel', async () => {
@@ -290,7 +430,8 @@ describe('HTML host bridge', () => {
       zoom: 1,
       pixelsPerUnit: 0.75,
       viewport: { width: 800, height: 600, devicePixelRatio: 1 },
-      worldToCss: [0.75, 0, 0, -0.75, 400, 300]
+      worldToCss: [0.75, 0, 0, -0.75, 400, 300],
+      worldToClip: null
     }
     notifyCamera(camera)
     expect(post).toHaveBeenCalledWith(

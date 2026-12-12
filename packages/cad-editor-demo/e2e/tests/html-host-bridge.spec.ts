@@ -10,8 +10,8 @@ import {
   acexHtmlBuildAccessManifest,
   acexHtmlBuildPackage,
   acexHtmlEncodeSnapshot,
-  type AcExHtmlHostCommand,
   type AcExHtmlHostCameraReport,
+  type AcExHtmlHostCommand,
   type AcExHtmlHostCursor,
   type AcExHtmlHostLifecycleState,
   type AcExHtmlHostResponse,
@@ -663,7 +663,8 @@ test('host camera commands set, pan and fit the active 2D view', async ({
       'pan',
       'fit-bounds',
       'zoom-at',
-      'camera-reporting'
+      'camera-reporting',
+      'orbit-camera'
     ])
   )
 
@@ -718,12 +719,12 @@ test('host camera commands set, pan and fit the active 2D view', async ({
     (800 / rect.height)
   expect(fitted.camera.zoom).toBeCloseTo(expectedZoom)
   const pixelsPerUnit = (fitted.camera.zoom * rect.height) / 800
-  expect(
-    (bounds.maxX - bounds.minX) * pixelsPerUnit
-  ).toBeLessThanOrEqual(rect.width * margin + 1e-6)
-  expect(
-    (bounds.maxY - bounds.minY) * pixelsPerUnit
-  ).toBeLessThanOrEqual(rect.height * margin + 1e-6)
+  expect((bounds.maxX - bounds.minX) * pixelsPerUnit).toBeLessThanOrEqual(
+    rect.width * margin + 1e-6
+  )
+  expect((bounds.maxY - bounds.minY) * pixelsPerUnit).toBeLessThanOrEqual(
+    rect.height * margin + 1e-6
+  )
   expect(
     Math.max(
       ((bounds.maxX - bounds.minX) * pixelsPerUnit) / rect.width,
@@ -745,6 +746,14 @@ test('host camera commands set, pan and fit the active 2D view', async ({
 
 test('rejects 2D camera commands during 3D orbit', async ({ page }) => {
   await openHost(page, 'orbit.html')
+  expect(
+    await command(page, {
+      type: 'set-camera',
+      position: { x: 10, y: 20, z: 30 },
+      target: { x: 0, y: 0, z: 0 },
+      zoom: 1
+    })
+  ).toMatchObject({ ok: false, error: { code: 'unsupported' } })
   success(await command(page, { type: 'set-orbit', enabled: true }))
   const camera = success(await command(page, { type: 'get-state' })).camera
   const commands: AcExHtmlHostCommand[] = [
@@ -803,6 +812,117 @@ test('host zoom-at preserves the drawing point under its CSS anchor', async ({
     ok: false,
     error: { code: 'invalid-command' }
   })
+})
+
+test('sets and reports the 3D orbit camera through the host bridge', async ({
+  page
+}) => {
+  await openHost(page, 'orbit.html')
+  success(await command(page, { type: 'set-camera-reporting', enabled: true }))
+  success(await command(page, { type: 'set-orbit', enabled: true }))
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.mode)
+    .toBe('orbit')
+  const initialMatrix = (await cameraMessages(page)).at(-1)?.worldToClip
+  expect(initialMatrix).toHaveLength(16)
+
+  const position = { x: 50, y: -40, z: 120 }
+  const target = { x: 2, y: 3, z: 4 }
+  const updated = success(
+    await command(page, {
+      type: 'set-camera',
+      position,
+      target,
+      zoom: 1.75
+    })
+  )
+  expect(updated.camera.centerX).toBeCloseTo(target.x)
+  expect(updated.camera.centerY).toBeCloseTo(target.y)
+  expect(updated.camera.zoom).toBeCloseTo(1.75)
+
+  await expect
+    .poll(async () =>
+      JSON.stringify((await cameraMessages(page)).at(-1)?.worldToClip)
+    )
+    .not.toBe(JSON.stringify(initialMatrix))
+  const report = (await cameraMessages(page)).at(-1)!
+  expect(report).toMatchObject({
+    mode: 'orbit',
+    pixelsPerUnit: null,
+    worldToCss: null
+  })
+  const matrix = report.worldToClip!
+  expect(matrix).toHaveLength(16)
+  const project = (point: { x: number; y: number; z: number }) => {
+    const clipX =
+      matrix[0]! * point.x +
+      matrix[4]! * point.y +
+      matrix[8]! * point.z +
+      matrix[12]!
+    const clipY =
+      matrix[1]! * point.x +
+      matrix[5]! * point.y +
+      matrix[9]! * point.z +
+      matrix[13]!
+    const clipZ =
+      matrix[2]! * point.x +
+      matrix[6]! * point.y +
+      matrix[10]! * point.z +
+      matrix[14]!
+    const clipW =
+      matrix[3]! * point.x +
+      matrix[7]! * point.y +
+      matrix[11]! * point.z +
+      matrix[15]!
+    return {
+      x: clipX / clipW,
+      y: clipY / clipW,
+      z: clipZ / clipW
+    }
+  }
+  const targetNdc = project(target)
+  const positionNdc = project(position)
+  expect(targetNdc.x).toBeCloseTo(0)
+  expect(targetNdc.y).toBeCloseTo(0)
+  expect(positionNdc.x).toBeCloseTo(0)
+  expect(positionNdc.y).toBeCloseTo(0)
+  // Eye and target share the view axis; their clip depths must still differ.
+  expect(positionNdc.z).not.toBeCloseTo(targetNdc.z)
+
+  const eyeAxis = {
+    x: position.x - target.x,
+    y: position.y - target.y,
+    z: position.z - target.z
+  }
+  const eyeLength = Math.hypot(eyeAxis.x, eyeAxis.y, eyeAxis.z)
+  const up = { x: 0, y: 0, z: 1 }
+  const right = {
+    x: up.y * eyeAxis.z - up.z * eyeAxis.y,
+    y: up.z * eyeAxis.x - up.x * eyeAxis.z,
+    z: up.x * eyeAxis.y - up.y * eyeAxis.x
+  }
+  const rightLength = Math.hypot(right.x, right.y, right.z)
+  expect(rightLength / eyeLength).toBeGreaterThan(0.1)
+  const offset = {
+    x: target.x + (right.x / rightLength) * 20,
+    y: target.y + (right.y / rightLength) * 20,
+    z: target.z + (right.z / rightLength) * 20
+  }
+  const offsetNdc = project(offset)
+  expect(Math.abs(offsetNdc.x)).toBeGreaterThan(0.01)
+  expect(offsetNdc.y).toBeCloseTo(0, 1)
+
+  expect(
+    await command(page, {
+      type: 'set-camera',
+      position: target,
+      target,
+      zoom: 2
+    })
+  ).toMatchObject({ ok: false, error: { code: 'invalid-command' } })
+  expect(success(await command(page, { type: 'get-state' })).camera).toEqual(
+    updated.camera
+  )
 })
 
 test('combines host controls with opt-in 3D navigation', async ({ page }) => {
@@ -2200,6 +2320,7 @@ test('reports the 2D camera transform on change and stops when disabled', async 
   expect(initialReport.mode).toBe('2d')
   expect(initialReport.layoutId).toBe('model')
   expect(initialReport.frame).toBe(1)
+  expect(initialReport.worldToClip).toBeNull()
   expect(initialReport.viewport.width).toBeCloseTo(bounds.width)
   expect(initialReport.viewport.height).toBeCloseTo(bounds.height)
   expect(initialReport.viewport.devicePixelRatio).toBe(
@@ -2314,7 +2435,7 @@ test('reports the 2D camera transform on change and stops when disabled', async 
   expect(await cameraMessages(page)).toHaveLength(count)
 })
 
-test('reports orbit mode without a 2D transform', async ({ page }) => {
+test('reports orbit mode with a 3D world-to-clip matrix', async ({ page }) => {
   await openHost(page, 'orbit.html')
   success(await command(page, { type: 'set-camera-reporting', enabled: true }))
   success(await command(page, { type: 'set-orbit', enabled: true }))
@@ -2325,6 +2446,7 @@ test('reports orbit mode without a 2D transform', async ({ page }) => {
     pixelsPerUnit: null,
     worldToCss: null
   })
+  expect((await cameraMessages(page)).at(-1)?.worldToClip).toHaveLength(16)
 })
 
 test('reports paper-layout coordinates in the active layout space', async ({
