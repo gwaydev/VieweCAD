@@ -16,6 +16,18 @@ title: 'リリース別アップグレード変更履歴'
 キャンバス背景の再マップは ACI-7 / 前景バッチだけを反転します（古い ACEX ではグレースケールのみの頂点色バッファ）。トゥルーカラーの陰影メッシュは絶対 RGB のままなので、色相ホイールの暗い縁が白いリングになりません。オフライン背景トグルでもキャンバスを消し、前景の線・文字は再マップされます。パック済み `color` 属性がない頂点色マテリアルの SHX / MText グリフバッチは、白いティントではなく明るいペーパー上の黒前景インキとして書き出され、黒キャンバス再マップ後も文字が残ります。線・メッシュバッチは `isForeground` / `F_LINE_FOREGROUND` / `F_MESH_FOREGROUND` を持てます。
 :::
 
+::: info HTML ホストのマウスボタン設定
+HTML ホストブリッジに `mouse-settings` と `set-mouse-bindings` が追加され、
+`AcExHtmlHostState.settings` に `mouseBindings` が入ります。部分更新はすぐに
+適用され、省略した操作は現在の割り当てを維持します。更新後の全割り当ては
+`persist: true` の場合のみ後続セッションへ保存されます（既定は `false`）。
+`zoom: null` または `zoom` の省略はドラッグズームなしを意味します。この
+ビューアにドラッグズーム操作はないため、ズームへボタンを割り当てると
+`invalid-command` で拒否します。`mouse-settings` は `awaiting-user` を返し、
+ダイアログが開いている間の再オープンまたは `set-mouse-bindings` は `busy` です。
+[HTML ビューア ホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。
+:::
+
 ## 1.8.8: HTML ホスト 3D オービット カメラ操作
 
 ::: info HTML ホスト 3D オービット カメラ操作

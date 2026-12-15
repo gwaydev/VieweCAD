@@ -23,14 +23,29 @@ export function acexHtmlReadMouseBindings(
       : acapResolveMouseBindings(JSON.parse(stored))
   } catch (error) {
     onError(error)
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // Ignore SecurityError / quota failures while clearing a corrupt value.
+    }
     return acapDefaultMouseBindings()
   }
+}
+
+/** Persists HTML viewer bindings or throws if storage is unavailable. */
+export function acexHtmlWriteMouseBindings(bindings: AcApMouseBindings): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(bindings))
 }
 
 /** Shared mouse-bindings panel with HTML-specific persistence and limitations. */
 export class AcExHtmlMouseSettings extends AcUiDialog {
   private static current: AcExHtmlMouseSettings | null = null
   private readonly panel: AcUiMouseBindingsPanel
+
+  /** Whether a mouse-settings dialog currently owns an unsaved draft. */
+  static get isOpen(): boolean {
+    return this.current !== null
+  }
 
   private constructor(
     host: HTMLElement,
@@ -110,7 +125,7 @@ export class AcExHtmlMouseSettings extends AcUiDialog {
     }
     const value = this.panel.value
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+      acexHtmlWriteMouseBindings(value)
     } catch (error) {
       log.warn('Unable to save HTML viewer mouse bindings', error)
       this.panel.showError(this.i18n.t('mouseBindings.storageError'))

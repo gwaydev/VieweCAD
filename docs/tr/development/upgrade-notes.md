@@ -16,6 +16,19 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 Tuval arka planı yeniden eşlemesi yalnızca ACI-7 / ön plan yığınlarını çevirir (eski ACEX dosyalarında yalnızca gri tonlamalı köşe rengi tamponları). True-color gölge mesh’leri mutlak RGB’yi korur; böylece renk çarkının koyu kenarları beyaz halkaya dönüşmez ve çevrimdışı arka plan geçişi yine tuvali temizleyip ön plan çizgi/metnini yeniden eşler. Paketlenmiş `color` özniteliği olmayan köşe rengi malzemeli SHX / MText glif yığınları beyaz ton yerine açık kâğıtta siyah ön plan mürekkebi olarak dışa aktarılır; siyah tuval yeniden eşlemesinden sonra metin kalır. Çizgi/mesh yığınları `isForeground` / `F_LINE_FOREGROUND` / `F_MESH_FOREGROUND` taşıyabilir.
 :::
 
+::: info HTML ana bilgisayar fare düğmeleri
+HTML ana bilgisayar köprüsüne `mouse-settings` ve `set-mouse-bindings` eklenir;
+`AcExHtmlHostState.settings` içinde `mouseBindings` bulunur. Kısmi güncellemeler
+hemen uygulanır ve belirtilmeyen eylemler korunur. Ortaya çıkan tam eşleme sonraki
+oturumlara yalnızca `persist: true` iken kaydedilir (varsayılan `false`).
+`zoom: null` veya `zoom` alanını atlamak sürükleyerek yakınlaştırma düğmesi olmadığı
+anlamına gelir. Bu görüntüleyicide sürükleyerek yakınlaştırma hareketi yoktur;
+yakınlaştırmaya düğme atamak `invalid-command` ile reddedilir. `mouse-settings`
+`awaiting-user` döndürür; iletişim kutusu açıkken yeniden açmak veya
+`set-mouse-bindings` çağırmak `busy` döndürür. Ayrıntılar için
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu) bölümüne bakın.
+:::
+
 ## 1.8.8: HTML ana bilgisayar 3B yörünge kamera denetimi
 
 ::: info HTML ana bilgisayar 3B yörünge kamera denetimi

@@ -16,6 +16,17 @@ title: '版本升级变更记录'
 画布背景重映射只翻转 ACI-7 / 前景批次（旧版 ACEX 则仅翻转灰度顶点色缓冲）。真彩色着色网格保持绝对 RGB，色轮暗边不会变成白环；离线查看器切换背景时仍会清屏并重映射前景线稿/文字。缺少打包 `color` 属性的 SHX / MText 字形批次在浅色图纸上按黑色前景墨色导出。线/网格批次可携带 `isForeground` / `F_LINE_FOREGROUND` / `F_MESH_FOREGROUND`。
 :::
 
+::: info HTML 宿主鼠标按键
+HTML 宿主桥新增 `mouse-settings` 与 `set-mouse-bindings`，并在
+`AcExHtmlHostState.settings` 中增加 `mouseBindings`。部分更新立即生效，
+未指定的操作保持当前分配。只有 `persist: true` 才会将更新后的完整分配
+保存到后续会话（默认 `false`）。`zoom: null` 或省略 `zoom` 表示不指定
+拖拽缩放按钮。本查看器没有拖拽缩放手势，因此把缩放设成按钮会以
+`invalid-command` 拒绝。`mouse-settings` 返回 `awaiting-user`；对话框打开时
+再次打开或调用 `set-mouse-bindings` 会返回 `busy`。详见
+[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
+:::
+
 ## 1.8.8：HTML 宿主 3D 轨道相机控制
 
 ::: info HTML 宿主 3D 轨道相机控制
