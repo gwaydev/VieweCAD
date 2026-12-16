@@ -20,7 +20,10 @@
     <header class="topbar">
       <div class="topbar-main">
         <h1>HTML viewer host bridge</h1>
-        <p>
+        <p class="viewer-doc-title" id="viewer-doc-title" title="">
+          —
+        </p>
+        <p class="topbar-meta">
           Parent chrome drives an offline HTML export over
           <code>postMessage</code>.
           <a
@@ -41,6 +44,53 @@
 
     <div class="shell">
       <aside class="rail" id="rail" aria-label="Host controls">
+        <details class="panel panel-viewer-source" open>
+          <summary>Viewer HTML</summary>
+          <div class="panel-body">
+            <div class="field">
+              <span class="field-label">Source</span>
+              <select id="viewer-source" aria-label="Viewer HTML source">
+                <option value="default">Default canteen-bridge.html</option>
+                <option value="url">Custom URL</option>
+                <option value="file">Local .html file</option>
+              </select>
+              <input
+                id="viewer-file"
+                type="file"
+                accept=".html,text/html"
+                hidden
+              />
+            </div>
+            <form class="form" id="form-viewer-url" hidden>
+              <input
+                id="viewer-url"
+                type="text"
+                name="url"
+                placeholder="../self-contained-html/canteen-bridge.html"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit">Load URL</button>
+              <p class="hint">
+                Same-origin or relative. Or open with
+                <code>?viewer=…</code>.
+              </p>
+            </form>
+            <div class="row wrap" id="viewer-current-row" hidden>
+              <p class="readout mono" id="viewer-source-readout">—</p>
+              <button type="button" id="viewer-reload" disabled>Reload</button>
+              <button type="button" id="viewer-choose-file" hidden>
+                Choose file…
+              </button>
+            </div>
+            <p class="hint" id="viewer-file-hint" hidden>
+              Injects
+              <code>parentOrigin=<span id="viewer-parent-origin">—</span></code>
+              via srcdoc.
+            </p>
+          </div>
+        </details>
+
         <details class="panel" open>
           <summary>View</summary>
           <div class="panel-body">
@@ -59,6 +109,51 @@
                 <button type="button" id="orbit-off" disabled>Disable</button>
               </div>
               <p class="hint" id="orbit-hint">Unavailable in this export</p>
+            </div>
+            <div class="field" id="touch-nav-field">
+              <span class="field-label">3D touch navigation</span>
+              <p class="readout mono" id="touch-nav-readout">—</p>
+              <span class="field-label">One finger</span>
+              <div class="seg" id="touch-one-finger">
+                <button
+                  type="button"
+                  data-touch-one="rotate"
+                  disabled
+                >
+                  Rotate
+                </button>
+                <button type="button" data-touch-one="pan" disabled>Pan</button>
+              </div>
+              <span class="field-label">Two finger</span>
+              <div class="seg" id="touch-two-finger">
+                <button
+                  type="button"
+                  data-touch-two="dolly-pan"
+                  disabled
+                >
+                  Dolly+pan
+                </button>
+                <button
+                  type="button"
+                  data-touch-two="dolly-rotate"
+                  disabled
+                >
+                  Dolly+rotate
+                </button>
+              </div>
+              <div class="row wrap">
+                <button type="button" id="touch-preset-default" disabled>
+                  3D viewer default
+                </button>
+                <button type="button" id="touch-preset-mobile" disabled>
+                  Mobile-like pan
+                </button>
+              </div>
+              <p class="hint" id="touch-nav-hint">
+                Requires orbit export. Enable orbit, then try one-finger drag.
+                Mobile-like uses pan + optional dolly-rotate (closer to AutoCAD
+                Mobile editing).
+              </p>
             </div>
             <div class="field">
               <span class="field-label">Zoom</span>
@@ -322,18 +417,18 @@
           <iframe
             id="viewer"
             title="Offline HTML viewer"
-            src="../self-contained-html/canteen-bridge.html?toolbar=host&demo=1"
+            src="about:blank"
           ></iframe>
           <div class="missing" id="missing" role="status">
             <div>
               <strong>Bridge HTML not found</strong>
-              Generate it locally with
+              Pick another source above, or generate the default with
               <code
                 >HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm
                 export:demo-html</code
               >
-              from <code>packages/cad-demo-gallery</code>, then refresh. On GitHub
-              Pages this file is produced in CI on <code>main</code>.
+              from <code>packages/cad-demo-gallery</code>, then reload. On GitHub
+              Pages the default file is produced in CI on <code>main</code>.
             </div>
           </div>
         </div>
