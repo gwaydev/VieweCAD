@@ -8,6 +8,19 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: Z pásma pořadí kreslení a ACEX snímek v6
 
+::: info Limity zoomu kamery řízené hostitelem
+Hostitelský most HTML přidává `set-camera-zoom-limits` pro režimy 2D a orbit.
+Limity omezují změny kamery kolečkem, trackpadem, dotykem, vestavěným ovládáním
+i příkazy hostitele (při těsném max zoomu hostitele nemusí fit/extents vyplnit
+viewport). `null` vymaže dané přepsání hostitele a vrátí vestavěný limit
+prohlížeče. Hlášení orbitu obsahují `position`, `target` a `distance` v
+jednotkách výkresu. Ukončení orbitu stále přesně obnoví předchozí 2D střed,
+zoom a režim navigace, i když byly 2D limity hostitele během orbitu zpřísněny.
+Verze mostu zůstává 1. Viz
+[Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
+:::
+
+
 ::: info Konfigurovatelné přiblížení tažením myší
 `AcApMouseBindings2d` / `3d` získávají volitelné tlačítko `zoom`. Výchozí
 chování se nemění (bez přiblížení tažením). Zoom může sdílet tlačítko s pan;

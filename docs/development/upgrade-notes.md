@@ -8,6 +8,18 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info Host-controlled camera zoom limits
+The HTML host bridge adds `set-camera-zoom-limits` for 2D and orbit modes.
+Limits clamp wheel, trackpad, touch, built-in control, and host-command camera
+changes (fit/extents may under-fill the viewport when a host max zoom is tight).
+`null` clears that host override back to the viewer's built-in bound. Orbit
+camera reports include `position`, `target`, and drawing-unit `distance`. Exiting
+orbit still restores the exact prior 2D center, zoom, and navigation mode even
+when 2D host limits would otherwise clamp that zoom. The bridge remains version
+1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+:::
+
+
 ::: info Configurable drag-to-zoom mouse bindings
 `AcApMouseBindings2d` / `3d` gain an optional `zoom` button. Defaults stay
 unchanged (no drag-zoom). Zoom may share the pan button; without modifiers
