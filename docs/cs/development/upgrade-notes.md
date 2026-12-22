@@ -6,7 +6,7 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Latest: klíče pořadí kreslení a ACEX snímky v6–v7
+## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7
 
 ::: info Výchozí netisknutelné hladiny: otevření/HTML zobrazit, PDF skrýt
 `AcApDocManager` a `MlCadViewer` při otevření výkresu nastavují

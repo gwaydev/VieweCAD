@@ -6,7 +6,7 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## Latest: 그리기 순서 키와 ACEX 스냅샷 v6–v7
+## 1.9.0: 그리기 순서 키와 ACEX 스냅샷 v6–v7
 
 ::: info 플롯하지 않는 도면층 기본값: 열기/HTML은 표시, PDF는 숨김
 `AcApDocManager`와 `MlCadViewer`는 도면을 열 때 `drawNoPlotLayers`를 `true`로

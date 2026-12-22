@@ -6,7 +6,7 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## Latest: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
+## 1.9.0: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
 
 ::: info Yazdırılamayan katman varsayılanları: açılış/HTML göster, PDF gizle
 `AcApDocManager` ve `MlCadViewer` çizim açılırken `drawNoPlotLayers` değerini

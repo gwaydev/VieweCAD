@@ -6,7 +6,7 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## Latest: 描画順キーと ACEX スナップショット v6–v7
+## 1.9.0: 描画順キーと ACEX スナップショット v6–v7
 
 ::: info 非印刷レイヤーの既定：開く/HTML は表示、PDF は非表示
 `AcApDocManager` と `MlCadViewer` は図面を開くとき `drawNoPlotLayers` を

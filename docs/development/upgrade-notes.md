@@ -6,7 +6,7 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
-## Latest: draw-order keys and ACEX snapshots v6–v7
+## 1.9.0: draw-order keys and ACEX snapshots v6–v7
 
 ::: info Non-plottable layer defaults: open/HTML show, PDF hide
 `AcApDocManager` and `MlCadViewer` default `drawNoPlotLayers` to `true` when

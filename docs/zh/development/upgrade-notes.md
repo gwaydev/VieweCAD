@@ -6,7 +6,7 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
-## Latest：绘制顺序键与 ACEX 快照 v6–v7
+## 1.9.0：绘制顺序键与 ACEX 快照 v6–v7
 
 ::: info 不打印图层默认：打开/HTML 显示，PDF 隐藏
 `AcApDocManager` 与 `MlCadViewer` 打开图纸时，`drawNoPlotLayers` 默认为 `true`
