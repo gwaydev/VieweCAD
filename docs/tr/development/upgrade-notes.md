@@ -8,6 +8,24 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest
 
+::: info Çizim sırası SORTENTSTABLE değerini izler
+Taramalar artık sabit `-50` / `drawOrder = -1` katmanında durmaz ve
+`ACTR_HATCH_TIER_Z` kaldırıldı. Model alanı, kağıt alanı ve blok tanımları
+`AcDbBlockTableRecord.newDrawOrderIterator()` üzerinden `SORTENTSTABLE`
+(`$SORTENTS`) sırasını izler; bunun için `@mlightcad/data-model` 1.17.0 gerekir.
+`HATCH`, `HPDRAWORDER` (varsayılan `3`, sınırın arkasına gönder) değerini uygular ve
+sahne anahtarlarını `AcEdBaseView.syncBlockDrawOrder` ile yerinde günceller;
+`pdfhatch` özgün çizgilerin çizim konumunu korur.
+
+Canlı görüntüleyici, HTML dışa aktarma ve PDF dışa aktarma, kağıt alanı `VIEWPORT`
+içeriğini kağıt nesneleriyle çizim sırasına göre iç içe yerleştirir. ACEX görünüm
+penceresi tanımlayıcıları isteğe bağlı `drawOrderKey` taşıyabilir; anahtar yoksa
+çevrimdışı görüntüleyici pencereleri yine tüm kağıt nesnelerinin üstüne çizer.
+
+`@mlightcad/three-renderer` paketine `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ` ve `actrComputeEntityLeafDrawOrderZ` eklendi.
+:::
+
 ::: info Kağıt arka planını görüntüle (yerleşim öğeleri)
 `AcApSettingManager` artık `displayPaperBackground` (varsayılan `true`) ve
 `paperExteriorBackground` (varsayılan AutoCAD grisi `0x8a8a8a`) ayarlarını içerir. Kağıt alanında açıkken WebGL temizleme rengi dış alan tercihini, sayfa dolgusu ise `PAPERBKCOLOR` değerini kullanır; kapalıyken tüm tuval `PAPERBKCOLOR` olur. Görüntüleyici Seçenekler → Yerleşim Öğeleri ve cad-editor-demo açılış Seçenekler sayfası onay kutusunu ve her iki rengi sunar. Eski tek renk görünümü korumak için

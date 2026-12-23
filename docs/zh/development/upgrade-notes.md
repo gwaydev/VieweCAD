@@ -8,6 +8,20 @@ title: '版本升级变更记录'
 
 ## Latest
 
+::: info 绘制顺序遵循 SORTENTSTABLE
+填充不再固定位于 `-50` / `drawOrder = -1` 层级，`ACTR_HATCH_TIER_Z` 已移除。模型空间、
+图纸空间与块定义通过 `AcDbBlockTableRecord.newDrawOrderIterator()` 遵循
+`SORTENTSTABLE`（`$SORTENTS`）顺序，需要 `@mlightcad/data-model` 1.17.0。`HATCH` 按
+`HPDRAWORDER`（默认 `3`，置于边界之后）设置顺序，并通过
+`AcEdBaseView.syncBlockDrawOrder` 原地更新场景顺序键；`pdfhatch` 保留原笔划的绘制位置。
+
+实时查看器、HTML 导出与 PDF 导出均按绘制顺序交错叠放图纸空间 `VIEWPORT` 内容与图纸图元。
+ACEX 视口描述可带可选的 `drawOrderKey`；缺少该键时，离线查看器仍把视口画在所有图纸图元之上。
+
+`@mlightcad/three-renderer` 新增 `actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ` 与 `actrComputeEntityLeafDrawOrderZ`。
+:::
+
 ::: info 显示图纸背景（布局元素）
 `AcApSettingManager` 新增 `displayPaperBackground`（默认 `true`）与
 `paperExteriorBackground`（默认 AutoCAD 灰色 `0x8a8a8a`）。在图纸空间开启该选项时，

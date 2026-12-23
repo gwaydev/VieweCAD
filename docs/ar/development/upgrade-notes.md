@@ -8,6 +8,22 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 ## Latest
 
+::: info ترتيب الرسم يتبع SORTENTSTABLE
+لم تعد التهشيرات في طبقة ثابتة `-50` / `drawOrder = -1`، وأُزيل `ACTR_HATCH_TIER_Z`.
+يتبع حيز النموذج وحيز الورق وتعريفات الكتل ترتيب `SORTENTSTABLE` ‏(`$SORTENTS`) عبر
+`AcDbBlockTableRecord.newDrawOrderIterator()`، ويتطلب ذلك
+`@mlightcad/data-model` 1.17.0. يطبّق الأمر `HATCH` المتغير `HPDRAWORDER`
+(الافتراضي `3`، خلف الحدود) ويحدّث مفاتيح المشهد في مكانها عبر
+`AcEdBaseView.syncBlockDrawOrder`، ويحافظ `pdfhatch` على موضع رسم الخطوط الأصلية.
+
+يدمج العارض المباشر وتصدير HTML وتصدير PDF محتوى `VIEWPORT` في حيز الورق مع كيانات
+الورق وفق ترتيب الرسم. قد تحمل واصفات إطارات العرض في ACEX الحقل الاختياري
+`drawOrderKey`؛ وعند غيابه يستمر العارض دون اتصال في رسم الإطارات فوق كل كيانات الورق.
+
+تضيف `@mlightcad/three-renderer` الدوال `actrSetEntityDrawOrderZ` و
+`actrLookupEntityGlyphDrawOrderZ` و`actrComputeEntityLeafDrawOrderZ`.
+:::
+
 ::: info عرض خلفية الورق (عناصر التخطيط)
 يضيف `AcApSettingManager` الخاصيتين `displayPaperBackground` (الافتراضي `true`) و
 `paperExteriorBackground` (رمادي AutoCAD الافتراضي `0x8a8a8a`). عند تفعيل الخيار في مساحة الورق، يستخدم لون مسح WebGL تفضيل المنطقة الخارجية وتعبئة الورقة `PAPERBKCOLOR`؛ وعند إيقافه تستخدم اللوحة بأكملها `PAPERBKCOLOR`. يعرض حوار الخيارات داخل العارض → عناصر التخطيط وصفحة الخيارات في cad-editor-demo خانة الاختيار واللونين. للاحتفاظ بالمظهر أحادي اللون السابق عيّن

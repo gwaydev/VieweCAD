@@ -8,6 +8,23 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest
 
+::: info 描画順序が SORTENTSTABLE に従うように変更
+ハッチングは固定の `-50` / `drawOrder = -1` 層に置かれなくなり、`ACTR_HATCH_TIER_Z` は
+削除されました。モデル空間・ペーパー空間・ブロック定義は
+`AcDbBlockTableRecord.newDrawOrderIterator()` により `SORTENTSTABLE`（`$SORTENTS`）の
+順序に従います。これには `@mlightcad/data-model` 1.17.0 が必要です。`HATCH` は
+`HPDRAWORDER`（既定 `3`：境界の背面へ移動）を適用し、
+`AcEdBaseView.syncBlockDrawOrder` でシーンのキーをその場で更新します。`pdfhatch` は元の
+ストロークの描画位置を維持します。
+
+ライブビューアー、HTML 書き出し、PDF 書き出しは、ペーパー空間の `VIEWPORT` の内容を
+ペーパー図形と描画順に重ねます。ACEX のビューポート記述子は任意の `drawOrderKey` を持てます。
+キーがない場合、オフラインビューアーは従来どおりビューポートをすべてのペーパー図形の上に描きます。
+
+`@mlightcad/three-renderer` に `actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ`、`actrComputeEntityLeafDrawOrderZ` を追加しました。
+:::
+
 ::: info 用紙の背景を表示（レイアウト要素）
 `AcApSettingManager` に `displayPaperBackground`（既定 `true`）と
 `paperExteriorBackground`（既定は AutoCAD のグレー `0x8a8a8a`）を追加しました。ペーパー空間でオンのとき、WebGL のクリア色は外側の設定色、用紙面は `PAPERBKCOLOR` を使います。オフのときはキャンバス全体が `PAPERBKCOLOR` になります。ビューア内のオプション → レイアウト要素、および cad-editor-demo のランディング Options からチェックボックスと両色を変更できます。従来の単色表示を維持するには

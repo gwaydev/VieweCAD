@@ -231,8 +231,25 @@ async function convertOpenDatabaseToSnapshot(
       }
       layoutBuckets.set(btrId, bucket)
 
-      for (const entity of block.newIterator()) {
+      // Start each layout's draw-order counter at 0 so paper-space layouts
+      // retain full float32 key precision even after large model spaces.
+      renderer.resetDrawOrderZ()
+
+      const entityIterator =
+        typeof block.newDrawOrderIterator === 'function'
+          ? block.newDrawOrderIterator()
+          : block.newIterator()
+      for (const entity of entityIterator) {
         if (!shouldConvertEntity(entity, database, exportInvisibleLayers)) {
+          // Viewport layers hide the border only; still reserve the paper
+          // draw-order slot so HTML can stack model content with paper ink.
+          if (
+            entity instanceof AcDbViewport &&
+            entity.visibility !== false &&
+            !AcTrViewportView.isDefaultPaperSpaceViewport(entity)
+          ) {
+            actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
+          }
           continue
         }
         if (

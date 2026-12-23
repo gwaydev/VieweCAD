@@ -8,6 +8,24 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest
 
+::: info Draw order follows SORTENTSTABLE
+Hatches no longer sit in a fixed `-50` / `drawOrder = -1` tier, and
+`ACTR_HATCH_TIER_Z` is removed. Model space, paper space, and block definitions
+follow `SORTENTSTABLE` (`$SORTENTS`) via
+`AcDbBlockTableRecord.newDrawOrderIterator()`, which requires
+`@mlightcad/data-model` 1.17.0. `HATCH` applies `HPDRAWORDER` (default `3`,
+behind boundary) and updates scene keys in place through
+`AcEdBaseView.syncBlockDrawOrder`; `pdfhatch` keeps the original stroke position.
+
+The live viewer, HTML export, and PDF export interleave paper-space `VIEWPORT`
+content with paper entities in draw order. ACEX viewport descriptors may carry
+an optional `drawOrderKey`; without it, the offline viewer still paints
+viewports above all paper entities.
+
+`@mlightcad/three-renderer` adds `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ`, and `actrComputeEntityLeafDrawOrderZ`.
+:::
+
 ::: info Display paper background (layout elements)
 `AcApSettingManager` gains `displayPaperBackground` (default `true`) and
 `paperExteriorBackground` (default AutoCAD gray `0x8a8a8a`). When the option is

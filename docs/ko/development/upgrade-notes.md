@@ -8,6 +8,23 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest
 
+::: info 그리기 순서가 SORTENTSTABLE을 따름
+해치는 더 이상 고정된 `-50` / `drawOrder = -1` 계층에 놓이지 않으며 `ACTR_HATCH_TIER_Z`는
+제거되었습니다. 모형 공간, 배치 공간, 블록 정의는
+`AcDbBlockTableRecord.newDrawOrderIterator()`를 통해 `SORTENTSTABLE`(`$SORTENTS`)
+순서를 따르며, `@mlightcad/data-model` 1.17.0이 필요합니다. `HATCH`는
+`HPDRAWORDER`(기본값 `3`, 경계 뒤로 보내기)를 적용하고
+`AcEdBaseView.syncBlockDrawOrder`로 장면 키를 제자리에서 갱신합니다. `pdfhatch`는 원래
+스트로크의 그리기 위치를 유지합니다.
+
+실시간 뷰어, HTML 내보내기, PDF 내보내기는 배치 공간 `VIEWPORT` 내용과 배치 객체를 그리기
+순서대로 겹쳐 그립니다. ACEX 뷰포트 설명자에는 선택적 `drawOrderKey`가 있을 수 있으며, 키가
+없으면 오프라인 뷰어는 이전처럼 뷰포트를 모든 배치 객체 위에 그립니다.
+
+`@mlightcad/three-renderer`에 `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ`, `actrComputeEntityLeafDrawOrderZ`가 추가되었습니다.
+:::
+
 ::: info 용지 배경 표시(배치 요소)
 `AcApSettingManager`에 `displayPaperBackground`(기본값 `true`)와
 `paperExteriorBackground`(기본 AutoCAD 회색 `0x8a8a8a`)가 추가됩니다. 용지 공간에서 켜면 WebGL clear 색은 외부 영역 설정, 용지 영역 채우기는 `PAPERBKCOLOR`를 사용하고, 끄면 전체 캔버스가 `PAPERBKCOLOR`를 사용합니다. 뷰어 옵션 → 배치 요소와 cad-editor-demo 랜딩 Options에서 확인란과 두 색을 바꿀 수 있습니다. 기존처럼 단일 색을 유지하려면

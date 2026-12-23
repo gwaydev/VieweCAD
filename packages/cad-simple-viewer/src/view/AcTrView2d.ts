@@ -41,11 +41,14 @@ import {
   AcTrGroup,
   AcTrHtmlTransientManager,
   actrIntersectBox3WithSpatialClip,
+  actrLookupEntityDrawOrderZ,
+  actrLookupEntityGlyphDrawOrderZ,
   AcTrMText,
   AcTrMTextRenderer,
   AcTrRenderer,
   actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator,
+  actrSetEntityDrawOrderZ,
   AcTrShape,
   actrSpatialClipWorldAabb,
   AcTrViewportView,
@@ -2469,7 +2472,11 @@ export class AcTrView2d extends AcEdBaseView {
     this._renderer.context.database = overlayDb
     try {
       const modelSpace = overlayDb.tables.blockTable.modelSpace
-      for (const entity of modelSpace.newIterator()) {
+      const overlayIterator =
+        typeof modelSpace.newDrawOrderIterator === 'function'
+          ? modelSpace.newDrawOrderIterator()
+          : modelSpace.newIterator()
+      for (const entity of overlayIterator) {
         if (entity instanceof AcDbViewport) continue
         try {
           const threeEntity = this.drawEntity(entity, false)
@@ -3979,6 +3986,45 @@ export class AcTrView2d extends AcEdBaseView {
   /**
    * @inheritdoc
    */
+  override syncBlockDrawOrder(blockTableRecord: AcDbBlockTableRecord): void {
+    const layout = this._scene.layouts.get(blockTableRecord.objectId)
+    const layoutView = this._layoutViewManager.getAt(blockTableRecord.objectId)
+    const iterator =
+      typeof blockTableRecord.newDrawOrderIterator === 'function'
+        ? blockTableRecord.newDrawOrderIterator()
+        : blockTableRecord.newIterator()
+    let rank = 0
+    const mtextRenderer = AcTrMTextRenderer.getInstance()
+    for (const entity of iterator) {
+      const objectId = String(entity.objectId ?? '')
+      if (!objectId) continue
+      const nextBase = rank++
+      const prevBase = actrLookupEntityDrawOrderZ(objectId)
+      if (layoutView?.setViewportDrawOrderKey(objectId, nextBase)) {
+        this._isDirty = true
+      }
+      if (layout?.hasEntity(objectId)) {
+        if (prevBase !== nextBase) {
+          const leafCount = layout.setEntityDrawOrderKey(objectId, nextBase)
+          actrSetEntityDrawOrderZ(objectId, nextBase, leafCount)
+          const glyphKey = actrLookupEntityGlyphDrawOrderZ(objectId) ?? nextBase
+          mtextRenderer.setMeshGlyphDrawOrderKey(objectId, glyphKey)
+          this._isDirty = true
+        }
+      } else {
+        actrSetEntityDrawOrderZ(objectId, nextBase)
+        const glyphKey = actrLookupEntityGlyphDrawOrderZ(objectId) ?? nextBase
+        if (mtextRenderer.setMeshGlyphDrawOrderKey(objectId, glyphKey)) {
+          this._isDirty = true
+        }
+      }
+    }
+    this._renderer.ensureMinDrawOrderZ(rank)
+  }
+
+  /**
+   * @inheritdoc
+   */
   removeEntity(entity: AcDbEntity | AcDbEntity[]) {
     const entities = Array.isArray(entity) ? entity : [entity]
     entities.forEach(entity => this.releaseConvertClaim(entity.objectId))
@@ -4531,6 +4577,7 @@ export class AcTrView2d extends AcEdBaseView {
     // scene so a later open cannot activate a stale handle. Regen and
     // same-document clear still need an active layout view, so rebind
     // empty views for the ids the scene retained.
+    this._layoutViewManager.releaseViewportTargets()
     this._layoutViewManager = new AcTrLayoutViewManager()
     if (activeLayoutBtrId) {
       this.ensureLayoutView(activeLayoutBtrId)
@@ -4565,6 +4612,7 @@ export class AcTrView2d extends AcEdBaseView {
    */
   captureSessionState(): AcTrViewSessionState {
     this.clearMeshGlyphFlushTimer()
+    this._layoutViewManager.releaseViewportTargets()
     return {
       scene: this._scene,
       layoutViewManager: this._layoutViewManager,
@@ -5103,6 +5151,7 @@ export class AcTrView2d extends AcEdBaseView {
       AcApUcsService.events.ucsChanged.removeEventListener(this._onUcsChanged)
       this._onUcsChanged = undefined
     }
+    this._layoutViewManager.releaseViewportTargets()
     this._ucsIconController?.dispose()
     this._ucsIconController = null
     this._ucsIconOverlay?.dispose()
@@ -5427,9 +5476,12 @@ export class AcTrView2d extends AcEdBaseView {
         this._scene.addEmptyLayout(layoutBtrId)
       }
 
-      // Collect all entities from this layout
+      // Collect all entities from this layout in SORTENTSTABLE draw order.
       const entities: AcDbEntity[] = []
-      const iterator = blockTableRecord.newIterator()
+      const iterator =
+        typeof blockTableRecord.newDrawOrderIterator === 'function'
+          ? blockTableRecord.newDrawOrderIterator()
+          : blockTableRecord.newIterator()
       for (const entity of iterator) {
         entities.push(entity)
       }
@@ -6079,13 +6131,13 @@ export class AcTrView2d extends AcEdBaseView {
       if (ownerId) this._viewportRepairOwnerIds.add(ownerId)
       return
     }
-    layoutView.addViewport(
-      new AcTrViewportView(
-        layoutView,
-        this.toGiViewportWithFrozenLayers(entity),
-        this._renderer
-      )
+    const viewportView = new AcTrViewportView(
+      layoutView,
+      this.toGiViewportWithFrozenLayers(entity),
+      this._renderer
     )
+    viewportView.drawOrderKey = actrLookupEntityDrawOrderZ(entity.objectId)
+    layoutView.addViewport(viewportView)
     this._isDirty = true
   }
 
@@ -6111,7 +6163,10 @@ export class AcTrView2d extends AcEdBaseView {
     blockTableRecord: AcDbBlockTableRecord,
     layoutView: AcTrLayoutView
   ) {
-    const iterator = blockTableRecord.newIterator()
+    const iterator =
+      typeof blockTableRecord.newDrawOrderIterator === 'function'
+        ? blockTableRecord.newDrawOrderIterator()
+        : blockTableRecord.newIterator()
     for (const entity of iterator) {
       if (!(entity instanceof AcDbViewport)) continue
       if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) continue
@@ -6233,6 +6288,7 @@ export class AcTrView2d extends AcEdBaseView {
           // the viewport view so model content remains visible. Entity-level
           // Invisible (DXF 60) hides the viewport entirely.
           if (entity instanceof AcDbViewport && entity.visibility) {
+            actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
             this.attachViewportView(entity)
           }
           continue

@@ -8,6 +8,23 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest
 
+::: info Pořadí kreslení se řídí SORTENTSTABLE
+Šrafy už nejsou v pevné vrstvě `-50` / `drawOrder = -1` a `ACTR_HATCH_TIER_Z` byla
+odstraněna. Modelový prostor, výkresový prostor i definice bloků se řídí
+`SORTENTSTABLE` (`$SORTENTS`) přes `AcDbBlockTableRecord.newDrawOrderIterator()`,
+což vyžaduje `@mlightcad/data-model` 1.17.0. Příkaz `HATCH` uplatňuje
+`HPDRAWORDER` (výchozí `3`, za hranici) a aktualizuje klíče scény na místě přes
+`AcEdBaseView.syncBlockDrawOrder`; `pdfhatch` zachovává původní pozici tahů.
+
+Živý prohlížeč, export HTML i export PDF prokládají obsah výřezů `VIEWPORT`
+s entitami výkresového prostoru podle pořadí kreslení. Popisy výřezů ACEX mohou
+nést volitelný `drawOrderKey`; bez něj offline prohlížeč nadále kreslí výřezy nad
+všemi entitami výkresového prostoru.
+
+`@mlightcad/three-renderer` přidává `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ` a `actrComputeEntityLeafDrawOrderZ`.
+:::
+
 ::: info Zobrazit pozadí papíru (prvky rozvržení)
 `AcApSettingManager` získává `displayPaperBackground` (výchozí `true`) a
 `paperExteriorBackground` (výchozí AutoCAD šedá `0x8a8a8a`). Je-li volba v prostoru papíru zapnutá, barva vymazání WebGL použije vnější oblast a výplň listu `PAPERBKCOLOR`; je-li vypnutá, celé plátno používá `PAPERBKCOLOR`. Dialog Možnosti → Prvky rozvržení a stránka Options v cad-editor-demo nabízejí zaškrtávací pole a obě barvy. Hostitelé, kteří chtějí zachovat dřívější jednobarevné chování, nastaví
