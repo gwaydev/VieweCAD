@@ -150,6 +150,15 @@ function drawOrderKey(_material: THREE.Material): number {
   return key
 }
 
+/**
+ * Key of the edges a shaded-with-edges entity draws on top of its 3D mesh.
+ *
+ * Meshes sit at key `0`, so an edge keyed with its entity band (one unit per
+ * entity) would show through every face in front of it. This is the offset
+ * the second leaf of an entity gets inside its band.
+ */
+const DEPTH_MESH_EDGE_KEY = actrComputeEntityLeafDrawOrderZ(0, 1)
+
 function beginEntityDrawOrderZ(objectId: string): void {
   actrBeginEntityDrawOrderZ(objectId)
 }
@@ -224,7 +233,7 @@ type AcTrResolvedBatch = AcTrOriginBatch | AcTrSharedGeometryBatch
  *
  * @typeParam T - Concrete batch container type (line, mesh, point, etc.).
  */
-type AcTrOriginBatchMap<T extends AcTrOriginBatch> = Map<number, T[]>
+type AcTrOriginBatchMap<T extends AcTrOriginBatch> = Map<number | string, T[]>
 
 /**
  * Reverse lookup from one logical CAD entity to a single geometry slot inside a
@@ -250,6 +259,11 @@ export interface AcTrEntityInBatchedObject {
    * deletion, raycast filtering, and highlight cloning.
    */
   batchId: number
+  /**
+   * Set on 3D mesh slots and the edges drawn with them. Their draw-order key
+   * is fixed, so draw-order syncs must not move them off their real depth.
+   */
+  keepsWorldDepth?: true
 }
 
 /**
@@ -968,13 +982,42 @@ export class AcTrBatchedGroup extends THREE.Group {
     ) => THREE.Material | undefined,
     styleManager?: AcTrStyleManager
   ) {
-    const reboundByOldId = new Map<number, THREE.Material>()
+    const reboundByOldId = new Map<number | string, THREE.Material>()
 
     for (const group of this.groups) {
       for (const materialId of [...group.keys()]) {
         const batches = group.get(materialId)
         const material = batches?.[0]?.material as THREE.Material | undefined
         if (!material || reboundByOldId.has(materialId)) {
+          continue
+        }
+        if (typeof materialId === 'string') {
+          if (!materialId.startsWith('depth:')) {
+            continue
+          }
+          if (getMaterialMetadata(material).layer !== layerName) {
+            continue
+          }
+
+          const isForegroundColor = layerTraits.color?.isForeground === true
+          const rgb =
+            isForegroundColor && styleManager
+              ? acgiForegroundColorForBackground(
+                  styleManager.currentBackgroundColor
+                )
+              : isForegroundColor
+                ? undefined
+                : layerTraits.color?.RGB
+          if (typeof rgb === 'number') {
+            for (const batch of batches ?? []) {
+              this.rewriteBatchVertexColors(
+                batch,
+                rgb,
+                info => info.isByLayerColor === true,
+                { isForeground: isForegroundColor }
+              )
+            }
+          }
           continue
         }
         if (!followsLayerStyle(material, layerName, layerName)) {
@@ -1479,6 +1522,13 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (!colorAttr) {
       return
     }
+    const batchMaterial = Array.isArray(batch.material)
+      ? batch.material[0]
+      : batch.material
+    const displayRgb =
+      batchMaterial && actrGetLitMeshLighting(batchMaterial) === 'gray'
+        ? actrGrayscaleRgb(rgb)
+        : rgb
     let changed = false
     const geometryCount = batch._geometryCount
     for (let id = 0; id < geometryCount; id++) {
@@ -1504,7 +1554,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         colorAttr,
         info.vertexStart,
         info.vertexCount,
-        rgb
+        displayRgb
       )
       if (slotPatch) {
         info.isForeground = slotPatch.isForeground
@@ -1660,6 +1710,7 @@ export class AcTrBatchedGroup extends THREE.Group {
   ): number {
     let leafIndex = startLeafIndex
     this.forEachEntitySlot(objectId, item => {
+      if (item.keepsWorldDepth) return
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
       if (!batchedObject) return
       const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
@@ -1670,6 +1721,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const unbatchedObjects = this._unbatchedEntities.get(objectId)
     if (unbatchedObjects) {
       for (const object of unbatchedObjects) {
+        if (getSceneDrawableUserData(object).depthPreservingMesh) continue
         const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
         actrSetObjectDrawOrderKey(object, key)
         object.traverse(child => {
@@ -1808,6 +1860,8 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     beginEntityDrawOrderZ(objectId)
     actrRegisterEntityDrawOrderZ(objectId)
+    // Mesh entities draw their faces first and their edges after them.
+    let hasDepthMesh = false
     try {
       const visitDrawable = (object: THREE.Object3D) => {
         // traverse() visits descendants even when an intermediate AcTrEntity is invisible.
@@ -1818,6 +1872,24 @@ export class AcTrBatchedGroup extends THREE.Group {
         const drawableUserData = getSceneDrawableUserData(object)
         const bboxIntersectionCheck = !!drawableUserData.bboxIntersectionCheck
 
+        if (drawableUserData.depthPreservingMesh && isThreeMesh(object)) {
+          hasDepthMesh = true
+          const item = this.addDepthMesh(
+            object,
+            {
+              objectId,
+              bboxIntersectionCheck
+            },
+            styleManager,
+            entity.layerName
+          )
+          if (item) {
+            appendedSlots.push(item)
+            this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+            return
+          }
+        }
+
         if (drawableUserData.noBatch) {
           const cloned = this.cloneUnbatchedObject(object)
           cloned.visible = entityVisible && object.visible
@@ -1827,7 +1899,9 @@ export class AcTrBatchedGroup extends THREE.Group {
             | THREE.Material[]
             | undefined
           const firstMaterial = Array.isArray(material) ? material[0] : material
-          if (firstMaterial) {
+          // Meshes that cannot be batched (e.g. transparent ones) stay at real
+          // depth too, or they would float in front of the batched ones.
+          if (firstMaterial && !drawableUserData.depthPreservingMesh) {
             actrSetObjectDrawOrderKey(cloned, drawOrderKey(firstMaterial))
           }
           // IMAGE / OLE materials are created without layer metadata. Stamp the
@@ -1847,6 +1921,12 @@ export class AcTrBatchedGroup extends THREE.Group {
           bboxIntersectionCheck
         )
         if (sharedSlot) {
+          if (
+            hasDepthMesh &&
+            (isThreeLineSegments2(object) || isThreeLineSegments(object))
+          ) {
+            this.pinDepthMeshEdge(sharedSlot)
+          }
           appendedSlots.push(sharedSlot)
           this.applyBatchSlotVisibility(
             sharedSlot,
@@ -1863,6 +1943,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             bboxIntersectionCheck: bboxIntersectionCheck
           })
           if (item) {
+            if (hasDepthMesh) this.pinDepthMeshEdge(item)
             appendedSlots.push(item)
             this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
@@ -1878,6 +1959,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             styleManager
           )
           if (item) {
+            if (hasDepthMesh) this.pinDepthMeshEdge(item)
             appendedSlots.push(item)
             this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
@@ -3708,6 +3790,170 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
+   * Adds an opaque, vertex-coloured 3D mesh without applying 2D draw-order
+   * offsets. Its depth-tested geometry shares a batch with meshes that have
+   * the same shader, attribute layout, and render state.
+   */
+  private addDepthMesh(
+    object: THREE.Mesh,
+    userData: AcTrBatchGeometryUserData,
+    styleManager: AcTrStyleManager,
+    entityLayerName: string
+  ): AcTrEntityInBatchedObject | null {
+    const material = Array.isArray(object.material)
+      ? undefined
+      : object.material
+    const sourceGeometry = object.geometry
+    const normal = sourceGeometry.getAttribute('normal')
+    if (
+      !material ||
+      !actrMaterialUsesVertexColors(material) ||
+      material.transparent ||
+      material.opacity < 1 ||
+      !material.depthTest ||
+      !material.depthWrite ||
+      material.blending !== THREE.NormalBlending ||
+      material.alphaTest > 0 ||
+      sourceGeometry.groups.length > 0 ||
+      Object.keys(sourceGeometry.morphAttributes).length > 0 ||
+      (normal != null && normal.itemSize !== 3)
+    ) {
+      return null
+    }
+
+    const determinant = object.matrixWorld.determinant()
+    if (!Number.isFinite(determinant) || determinant === 0) {
+      return null
+    }
+
+    const hasIndex = sourceGeometry.getIndex() !== null
+    const batches = hasIndex ? this._meshWithIndexBatches : this._meshBatches
+    const batchKey = this.getDepthMeshBatchKey(
+      sourceGeometry,
+      material,
+      object.renderOrder,
+      entityLayerName
+    )
+    const worldOffset = new THREE.Vector3().setFromMatrixPosition(
+      object.matrixWorld
+    )
+    const batchedMesh = this.resolveOriginBatch(
+      batches,
+      batchKey,
+      worldOffset,
+      () => {
+        const batch = new AcTrBatchedMesh(
+          AcTrBatchedGroup.INITIAL_MESH_VERTEX_CAPACITY,
+          AcTrBatchedGroup.INITIAL_MESH_INDEX_CAPACITY,
+          this.createDepthMeshBatchMaterial(material, entityLayerName),
+          { preserveVertexAttributes: true }
+        )
+        batch.renderOrder = object.renderOrder
+        return batch
+      },
+      this.appendExtent(sourceGeometry, object.matrixWorld)
+    )
+
+    _matrixNoTranslation.copy(object.matrixWorld).setPosition(0, 0, 0)
+    const geometry = AcTrBufferGeometryUtil.transformForAppend(
+      sourceGeometry,
+      _matrixNoTranslation,
+      3
+    )
+    if (!geometry) {
+      return null
+    }
+
+    if (normal && !_matrixNoTranslation.equals(_identityMatrix)) {
+      _normalMatrix.getNormalMatrix(_matrixNoTranslation)
+      const flip = determinant < 0 ? -1 : 1
+      const normals = new Float32Array(normal.count * 3)
+      for (let i = 0; i < normal.count; i++) {
+        _normalScratch
+          .fromBufferAttribute(normal, i)
+          .applyNormalMatrix(_normalMatrix)
+          .multiplyScalar(flip)
+        const offset = i * 3
+        normals[offset] = _normalScratch.x
+        normals[offset + 1] = _normalScratch.y
+        normals[offset + 2] = _normalScratch.z
+      }
+      geometry.setAttribute(
+        'normal',
+        new THREE.BufferAttribute(normals, 3, normal.normalized)
+      )
+    }
+
+    this.ensureAppendGeometryVertexColors(geometry, material, styleManager)
+    const geometryId = batchedMesh.addGeometry(geometry, -1, -1, worldOffset)
+    // Depth-tested meshes intentionally keep the batch's default zero key.
+    batchedMesh.setGeometryInfo(
+      geometryId,
+      this.withVertexColorBinding(sourceGeometry, userData)
+    )
+    geometry.dispose()
+
+    return {
+      batchedObjectId: batchedMesh.id,
+      batchId: geometryId,
+      keepsWorldDepth: true
+    }
+  }
+
+  /**
+   * Keeps an edge slot just above the faces of its own 3D mesh instead of in
+   * the 2D draw-order band of the entity.
+   */
+  private pinDepthMeshEdge(item: AcTrEntityInBatchedObject) {
+    this.getOriginBatch(item.batchedObjectId)?.setDrawOrderKeyAt(
+      item.batchId,
+      DEPTH_MESH_EDGE_KEY
+    )
+    item.keepsWorldDepth = true
+  }
+
+  private getDepthMeshBatchKey(
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    renderOrder: number,
+    entityLayerName: string
+  ): string {
+    const metadata = getMaterialMetadata(material)
+    const attributes = Object.keys(geometry.attributes)
+      .filter(name => name !== 'slotId' && name !== 'drawOrderKey')
+      .sort()
+      .map(name => {
+        const attribute = geometry.getAttribute(name)
+        return `${name}:${attribute.itemSize}:${attribute.array.constructor.name}:${attribute.normalized ? 1 : 0}`
+      })
+      .join(',')
+    return [
+      'depth',
+      material.type,
+      metadata.meshLighting ?? 'none',
+      metadata.meshSpecular === true ? 1 : 0,
+      metadata.usesVertexColors === true ? 1 : 0,
+      metadata.isByLayerTransparency === true ? 1 : 0,
+      metadata.isByLayerLineType === true ? 1 : 0,
+      metadata.isByLayerLineWeight === true ? 1 : 0,
+      this.getMaterialDisplayRgb(material) ?? '',
+      material.transparent ? 1 : 0,
+      material.opacity,
+      material.depthTest ? 1 : 0,
+      material.depthWrite ? 1 : 0,
+      material.blending,
+      material.side,
+      material.alphaTest,
+      material.polygonOffset ? 1 : 0,
+      material.polygonOffsetFactor,
+      material.polygonOffsetUnits,
+      renderOrder,
+      entityLayerName,
+      attributes
+    ].join(':')
+  }
+
+  /**
    * Adds one `THREE.Mesh` object into matching mesh batch.
    *
    * When the mesh's world transform has a negative determinant (mirrored
@@ -3865,14 +4111,14 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * Resolves an existing batch container for one material and world offset, or
+   * Resolves an existing batch container for one batch key and world offset, or
    * creates a new container when every existing origin is too far away.
    *
    * When multiple containers are eligible, picks the one whose established
    * origin is closest to `worldOffset` so rebased vertex magnitudes stay small.
    *
-   * @param batches - Batch map for the drawable family, keyed by material id.
-   * @param materialId - Material id of the geometry being appended.
+   * @param batches - Batch map for the drawable family.
+   * @param materialId - Material id or renderer-specific batch key.
    * @param worldOffset - World-space translation of the geometry being appended.
    * @param create - Factory for a new container when no origin fits.
    * @param extent - World-space extent of the geometry about to be appended
@@ -3883,7 +4129,7 @@ export class AcTrBatchedGroup extends THREE.Group {
    */
   private resolveOriginBatch<T extends AcTrOriginBatch>(
     batches: AcTrOriginBatchMap<T>,
-    materialId: number,
+    materialId: number | string,
     worldOffset: THREE.Vector3,
     create: () => T,
     extent?: number
@@ -4227,6 +4473,21 @@ export class AcTrBatchedGroup extends THREE.Group {
     const owned = AcTrMaterialUtil.cloneMaterial(source) as THREE.Material
     setMaterialMetadata(owned, { ...getMaterialMetadata(source) })
     return owned
+  }
+
+  private createDepthMeshBatchMaterial(
+    source: THREE.Material,
+    layerName?: string
+  ): THREE.Material {
+    const material = this.createOwnedBatchMaterial(source)
+    setMaterialMetadata(material, {
+      ...(layerName ? { layer: layerName } : {}),
+      isByLayerColor: false,
+      isForeground: false,
+      hasColorProvenance: false,
+      drawOrder: 0
+    })
+    return material
   }
 
   /**
@@ -5020,3 +5281,6 @@ const _v2 = /*@__PURE__*/ new THREE.Vector3()
 const _intersectBox = /*@__PURE__*/ new THREE.Box3()
 const _intersectScratchBox = /*@__PURE__*/ new THREE.Box3()
 const _matrixNoTranslation = /*@__PURE__*/ new THREE.Matrix4()
+const _identityMatrix = /*@__PURE__*/ new THREE.Matrix4()
+const _normalMatrix = /*@__PURE__*/ new THREE.Matrix3()
+const _normalScratch = /*@__PURE__*/ new THREE.Vector3()
